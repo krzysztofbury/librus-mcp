@@ -1,5 +1,15 @@
 # Native migration verification ownership
 
+## 2.11.1 School-year archive rows mixing marks and text
+
+2.11.1 pins API 1.12.1. The API's weekly live check failed on 2026-11-30: after
+the yearly archive fill, a login's archive showed four years and grade rows
+with three marks for one year and a descriptive cell for each other year,
+which the archive parser rejected as `UNSUPPORTED_CAPABILITY`. The fix and its
+tests are in the API (`tests/test_school_year_archive.py`); no MCP code
+changed. `release_verification/measure_tools.py`: 133689 bytes for 32 default
+tools and 147030 bytes for 36 tools, unchanged.
+
 ## 2.11.0 School attendance types, unresolved subjects and grade comments
 
 2.11.0 pins API 1.12.0. Found by comparing each tool in #136 with public Librus
