@@ -78,7 +78,14 @@ class WindowResult(WireModel, Generic[T]):
     pagination: WindowPagination
 
 
-class GradesWindowResult(WindowResult[GradeRecord]):
+class GradesWindowResult(WireModel):
+    items: tuple[GradeRecord, ...]
+    date_from: date | None
+    date_to: date | None
+    scope: GradeView | AttendanceView
+    identity: Identity
+    observation: Observation
+    pagination: SizedWindowPagination
     behaviour_points: tuple[BehaviourPointsItem, ...] = ()
 
 

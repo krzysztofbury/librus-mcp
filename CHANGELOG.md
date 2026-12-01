@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `get_grades` and `get_grades_window` page `behaviour_points` by size under
+  the grades' cursor instead of repeating the whole list on every page. A long
+  behaviour history, such as hundreds of multi-line remarks, used to push
+  every grades page over the 512 KiB result cap and return `LIMIT` whatever
+  `limit` was. A list that fits still comes whole on the first page; later
+  pages now carry an empty list, so each entry comes once. Grade pagination's
+  `reason` may be `size_limit`; reconnect the assistant to refresh its tool
+  catalog.
+
 ## [2.11.1] - 2026-11-30
 
 Pins `librus-python-api==1.12.1`. The tool catalog is unchanged.

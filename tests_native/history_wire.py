@@ -84,12 +84,12 @@ def formative_table(text):
     </tbody><tfoot><tr><td colspan="6"></td></tr></tfoot></table>"""
 
 
-def behaviour_points_box(points, detail, day):
+def behaviour_points_box(points, detail, day, comment="Fixture remark"):
     """An original behaviour-point entry; its tooltip opens with an unlabelled line."""
     title = escape(
         "Fixture behaviour category<br/>Zakres od: 1<br/>Zakres do: 5"
         f"<br />Data wystawienia: {day}<br />Dodał: Fixture Teacher"
-        "<br>Komentarz: Fixture remark",
+        f"<br>Komentarz: {comment}",
         quote=True,
     )
     return (
@@ -144,12 +144,17 @@ def descriptive_box_table():
     )
 
 
-def behaviour_row():
-    """The Zachowanie row: tally 50 with two entries, then -7 alone, per period."""
+def behaviour_row(extra=()):
+    """The Zachowanie row: tally 50 with two entries, then -7 alone, per period.
+
+    `extra` holds (points, detail, day, comment) entries that follow the two in
+    the first period.
+    """
     first = (
         '<span class="tooltip" title="Fixture points">50</span>'
         + behaviour_points_box("+5", "11", "2026-09-21")
         + behaviour_points_box("-3", "12", "2026-09-25")
+        + "".join(behaviour_points_box(*entry) for entry in extra)
     )
     second = '<span class="tooltip" title="Fixture points">-7</span>'
     return (

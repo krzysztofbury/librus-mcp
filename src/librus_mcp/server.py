@@ -20,7 +20,7 @@ from librus_mcp.attachment_tools import register_attachment_tools
 from librus_mcp.config import AppConfig, notice
 from librus_mcp.message_tools import register_message_tools
 from librus_mcp.notification_tools import register_notification_tools
-from librus_mcp.presentation import validate_window_cursor, window_page
+from librus_mcp.presentation import grades_page, validate_window_cursor, window_page
 from librus_mcp.read_schemas import AccountAliasInput, Cursor, PageLimit, Scope
 from librus_mcp.read_tools import register_read_tools
 from librus_mcp.runtime import Runtime, prepare_runtime
@@ -382,19 +382,25 @@ async def get_grades(
     cursor: Cursor[PresentationCursor] = None,
     limit: PageLimit = 100,
 ) -> GradesResult:
-    """List grades with averages: numeric, point, descriptive and formative assessments, including observation cards. A point grade's raw is a score on the scale its category names, such as (0-100); point_results are period results on that scale, never averages. For a date range use get_grades_window. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment, not two. grade_id is the grade's own Librus ID, not a formative detail_id. With scope all, corrects lists the grade_ids a correction replaces and corrected_by the later corrections of a grade; other scopes show no correction brackets and leave both null. behaviour_points are the Zachowanie row's points per semester, not grades."""
+    """List grades with averages: numeric, point, descriptive and formative assessments, including observation cards. A point grade's raw is a score on the scale its category names, such as (0-100); point_results are period results on that scale, never averages. For a date range use get_grades_window. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment, not two. grade_id is the grade's own Librus ID, not a formative detail_id. With scope all, corrects lists the grade_ids a correction replaces and corrected_by the later corrections of a grade; other scopes show no correction brackets and leave both null. behaviour_points are the Zachowanie row's points per semester, not grades; a long list continues on later pages."""
     runtime = ctx.request_context.lifespan_context
     client = runtime.account(account_alias)
     query = ("grades-all", scope.value)
     validate_window_cursor(cursor, client.context.identifier, query)
     result = await client.grades(view=scope, budget=runtime.budget)
-    selected, pagination = window_page(
+    selected, behaviour, pagination = grades_page(
         grade_items(
             result.records.numeric,
             result.records.descriptive,
             result.records.formative,
             result.records.corrections,
             result.view,
+        ),
+        behaviour_points_items(result.records.behaviour_points),
+        repeated=(
+            result.records.averages,
+            result.records.point_results,
+            result.records.descriptive_summaries,
         ),
         context=client.context.identifier,
         query=query,
@@ -406,7 +412,7 @@ async def get_grades(
         averages=result.records.averages,
         point_results=result.records.point_results,
         descriptive_summaries=result.records.descriptive_summaries,
-        behaviour_points=behaviour_points_items(result.records.behaviour_points),
+        behaviour_points=behaviour,
         scope=result.view,
         identity=result.identity,
         observation=result.observation,
