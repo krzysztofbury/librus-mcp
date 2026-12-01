@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-11-30
+
+Pins `librus-python-api==1.12.1`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_school_year_archive` no longer fails with `UNSUPPORTED_CAPABILITY`
+  once Synergia has filled the archive with the previous school year and a
+  grade row holds marks for one year and descriptive text for another. Each
+  year lists that row under `subjects` or `descriptive` by its own cells.
+
 ## [2.11.0] - 2026-11-24
 
 Pins `librus-python-api==1.12.0`. `get_subject_frequency` gains one output
