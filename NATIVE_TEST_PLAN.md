@@ -10,6 +10,16 @@ tests are in the API (`tests/test_school_year_archive.py`); no MCP code
 changed. `release_verification/measure_tools.py`: 133689 bytes for 32 default
 tools and 147030 bytes for 36 tools, unchanged.
 
+## 2.11.1 release live check
+
+Authorized by the owner's release request, on the tagged checkout (v2.11.1,
+API 1.12.1) on 2026-11-30, `qualify_native.py --live` on the four owner
+logins: academic 60 passed, 4 `VIEW_DISABLED`, 4 without a reference;
+communication 23 passed, 1 without a sent reference, 4 expected unsupported;
+homework_history 10 passed, 2 without a reference; v21 91 passed, including
+`get_school_year_archive` on all four (populated on two, empty on two), 2
+expected unsupported. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.11.0 School attendance types, unresolved subjects and grade comments
 
 2.11.0 pins API 1.12.0. Found by comparing each tool in #136 with public Librus
