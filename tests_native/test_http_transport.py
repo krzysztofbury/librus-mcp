@@ -141,8 +141,13 @@ def test_http_token_file_is_private_and_ignores_a_trailing_newline(tmp_path, mon
             ["--transport", "http", "notification-state", "--account-alias", "a", "--status"],
             "transport options apply only to serving",
         ),
+        (["--check-config", "--host", "0.0.0.0"], "transport options apply only to serving"),
         (
             ["--generate-token", "--transport", "http"],
+            "--generate-token cannot be combined with other options",
+        ),
+        (
+            ["--generate-token", "--host", "0.0.0.0"],
             "--generate-token cannot be combined with other options",
         ),
         (
