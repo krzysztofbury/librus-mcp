@@ -54,14 +54,12 @@ class Wire:
         # Why: Librus brackets a correction in the all view only (#88).
         self.corrections = False
         self.formative_text = "Fixture formative assessment"
-        # Why: a Zachowanie row: tally 50 with entries +5 and -3, then -7 alone.
         self.behaviour_points = False
         self.descriptive_boxes = False
         self.sent_payloads = []
         self.send_unknown = False
         self.attachment_body = b"Fixture attachment bytes\x00"
         self.attachment_location = None
-        # Why: None lists no files; a bool lists file 91 with that archive flag.
         self.detail_archive = None
         self.schedule_malformed = False
         self.schedule_disconnect = False

@@ -137,7 +137,7 @@ def free_port() -> int:
 async def check_http(image: str) -> None:
     token = secrets.token_urlsafe(32)
     port = free_port()
-    # Why: test the image's own user and listen address; a fresh volume isolates state.
+    # Why: no user or host override checks the image's defaults; a fresh volume isolates state.
     volume = docker("volume", "create")
     container = docker(
         "run",
