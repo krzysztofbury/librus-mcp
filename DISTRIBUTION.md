@@ -270,7 +270,7 @@ has the SHA-256 the MCP Registry lists for it; `verify_mcpb.py` on it passed
 at it, and `verify_image.py` on the pulled image passed (stdio and HTTP). The
 MCP Registry lists 2.11.1 as latest with its PyPI, image and bundle packages.
 `uvx --refresh --python 3.14 librus-mcp==2.11.1 --config FILE check-tools` with
-`LIBRUS_MCP_LOG_OPERATIONS=1` ran as written on four logins and exited 0: 82
+`LIBRUS_MCP_LOG_OPERATIONS=1` ran as written on four logins and exited 0: 83
 results OK, including `get_school_year_archive` on all four (populated on two,
 empty on two); completed lessons `VIEW_DISABLED` on all four and
 `get_justifications` `UNSUPPORTED_CAPABILITY` on the two student logins, all
