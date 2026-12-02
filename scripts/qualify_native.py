@@ -196,6 +196,8 @@ async def call(
             "coverage": "empty" if value is not None and value.get("items") == [] else "populated",
         }
     )
+    if name == "get_grade_detail" and value is not None:
+        records[-1]["comment_length"] = len(value["data"].get("comment") or "")
     if arguments.get("folder") in {"received", "sent"}:
         records[-1]["folder"] = arguments["folder"]
     for flag in ("archived", "unread_only"):
@@ -210,6 +212,9 @@ async def call(
         if name in {"get_grades", "get_grades_window"}:
             records[-1]["formative_count"] = sum(
                 item.get("record_type") == "formative" for item in value["items"]
+            )
+            records[-1]["truncated_comments"] = sum(
+                bool(item.get("comment_truncated")) for item in value["items"]
             )
     return value, False
 
@@ -274,6 +279,14 @@ def detail_cases(results: dict[str, dict[str, Any]]) -> list[tuple[str, dict[str
     )
     if identifier is not None:
         selected.append(("get_attendance_detail", {"attendance_id": identifier}))
+    grades = [
+        item
+        for item in results.get("get_grades", {}).get("items", [])
+        if item.get("grade_id") is not None
+    ]
+    grades.sort(key=lambda item: not item.get("comment_truncated"))
+    if grades:
+        selected.append(("get_grade_detail", {"grade_id": grades[0]["grade_id"]}))
     return selected
 
 
@@ -386,6 +399,7 @@ async def account_checks(
                 "get_agenda_detail",
                 "get_homework_detail",
                 "get_attendance_detail",
+                "get_grade_detail",
             }
         )
         for name in required_details - exercised:

@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-02
+
+Pins `librus-python-api==1.13.2`. Adds one tool and one grade item field;
+reconnect the assistant to refresh its tool catalog.
+
+### Added
+
+- `get_grade_detail` returns every field Librus shows for one grade, including
+  the whole comment. The grades list cuts a long comment to about 100
+  characters ending in `…`, so a teacher's longer remark was lost
+  (librus-python-api#225).
+- Grade items in `get_grades` and `get_grades_window` gain
+  `comment_truncated`, true when Librus shortened the comment. `comment`
+  keeps the shortened text, and grade notifications are unchanged, so seen
+  grades are not announced again.
+
+### Changed
+
+- The default and all-feature catalog budgets are both 256 KiB (were 132 and
+  144 KiB). The default catalog is 136042 bytes for 33 tools; all features
+  give 149383 bytes for 37.
+
 ## [2.11.1] - 2026-11-30
 
 Pins `librus-python-api==1.12.1`. The tool catalog is unchanged.
