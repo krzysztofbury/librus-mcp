@@ -5,7 +5,7 @@ the GPL-scoped historical references. Configuration files and state directories
 must be private. On POSIX, the current user's own shared configuration file and
 directories are restricted in place (0600/0700) through no-follow descriptors;
 anything owned by another user, symlinked or special is rejected. Windows requires
-local fixed NTFS and conservative ACLs, which are never repaired automatically.
+local fixed NTFS or ReFS and conservative ACLs, which are never repaired automatically.
 1.x notification files are archived, never deleted; malformed ones are left in
 place. No backend fallback or uncertain-send retry is allowed.
 

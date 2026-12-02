@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -304,8 +305,27 @@ def test_shared_own_credential_file_is_restricted_and_special_files_rejected(tmp
         load_config(fifo)
 
 
+@pytest.fixture(params=["temporary folder", "ReFS"])
+def windows_config_folder(request, tmp_path):
+    if request.param == "temporary folder":
+        yield tmp_path
+        return
+    refs = os.environ.get("MCP_TEST_REFS_DIR")
+    if not refs:
+        pytest.skip("MCP_TEST_REFS_DIR names a ReFS folder on the CI Windows runners")
+    import win32api  # type: ignore[import-untyped]
+
+    with tempfile.TemporaryDirectory(dir=refs) as name:
+        folder = Path(name)
+        assert win32api.GetVolumeInformation(folder.anchor)[4].upper() == "REFS"
+        yield folder
+
+
 @pytest.mark.skipif(os.name != "nt", reason="actual Windows credential ACL boundary")
-def test_windows_config_rejects_shared_acl_and_hardlink_without_modifying_file(tmp_path):
+def test_windows_config_rejects_shared_acl_and_hardlink_without_modifying_file(
+    windows_config_folder,
+):
+    tmp_path = windows_config_folder
     path = tmp_path / "config.json"
     write_config(path)
     assert load_config(path).accounts[0].alias == "fixture"

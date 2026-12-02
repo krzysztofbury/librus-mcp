@@ -213,7 +213,7 @@ Oversized history fails closed, never silently truncates or acknowledges data.
   Native databases live in `state_dir/native-v2`.
 - Credential files must be regular and nonsymlink files, up to 1 MiB. POSIX files
   must belong to the current user; a group/other-readable own file is restricted
-  to `0600` in place with a notice. Windows requires local fixed NTFS with a
+  to `0600` in place with a notice. Windows requires local fixed NTFS or ReFS with a
   private ACL, verified through pinned handles before credential reads.
   Shared/null ACLs, hardlinks and reparse-point components fail closed; Windows
   ACLs are not repaired automatically.
@@ -316,7 +316,7 @@ was not treated as authority to relicense external work. Dependencies retain the
 own terms, including lxml's additional notices. Historical licenses, tags and
 release artifacts are not rewritten.
 
-Windows configuration files require a local fixed NTFS path and a conservative
+Windows configuration files require a local fixed NTFS or ReFS path and a conservative
 private ACL. Only the current user, SYSTEM and Administrators may have allow
 entries; a null/broad ACL, hardlinks and reparse-point components are rejected.
 The reader pins the path and validates the opened handle before reading secrets.

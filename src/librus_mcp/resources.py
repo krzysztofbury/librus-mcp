@@ -26,7 +26,7 @@ class AttachmentResources:
         self._entries = {key: item for key, item in self._entries.items() if item[0] > now}
 
     def snapshot(self, saved: PublishedAttachment) -> str | None:
-        # Windows publication is native/NTFS-qualified. Resource snapshots remain
+        # Windows publication is native/NTFS- and ReFS-qualified. Resource snapshots remain
         # POSIX-only until a public Windows no-follow read boundary is qualified.
         if (
             os.name != "posix"
