@@ -15,6 +15,16 @@ rose to 256 KiB for both profiles
 `release_verification/measure_tools.py`: 136042 bytes for 33 default tools
 and 149383 bytes for 37 tools.
 
+## 2.12.0 release live check
+
+Authorized by the owner's release request, on the tagged checkout (v2.12.0,
+API 1.13.2) on 2026-12-02, `qualify_native.py --live` on the four owner
+logins: academic 62 passed, including `get_grade_detail` populated on all
+four (a shortened comment read whole on two), 4 `VIEW_DISABLED`, 6 without a
+reference; communication 23 passed, 1 without a sent reference, 4 expected
+unsupported; homework_history 10 passed, 2 without a reference; v21 91 passed,
+2 expected unsupported. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.11.1 School-year archive rows mixing marks and text
 
 2.11.1 pins API 1.12.1. The API's weekly live check failed on 2026-11-30: after
