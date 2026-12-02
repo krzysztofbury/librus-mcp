@@ -98,14 +98,14 @@ def behaviour_points_box(points, detail, day):
     )
 
 
-def descriptive_box_table():
+def descriptive_box_table(comment="Fixture remark"):
     """A new-schema descriptive table that shows its grades as boxes (API 1.10.1,
     librus-python-api#76): one grade in semester 1, and a filled detail row
     listing the same grade."""
     title = escape(
         "Obszar oceniania: Fixture Maths<br />Umiejętność: Fixture counts to ten"
         "<br />Data: 2026-09-23 (śr.)<br />Nauczyciel: Fixture Teacher"
-        "<br />Dodał: Fixture Teacher<br />Komentarz: Fixture remark",
+        f"<br />Dodał: Fixture Teacher<br />Komentarz: {comment}",
         quote=True,
     )
     columns = "".join(

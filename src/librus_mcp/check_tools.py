@@ -82,6 +82,7 @@ MODERN_ONLY = frozenset(
     {"get_message_correspondents", "get_teacher_subjects", "get_message_unread_counts"}
 )
 REFUSED: Mapping[str, str] = {
+    "get_grade_detail": "needs grade_id from get_grades",
     "get_attendance_detail": "needs attendance_id from get_attendance",
     "get_agenda_detail": "needs event_ref from get_agenda",
     "get_homework_detail": "needs homework_ref from get_homework",
