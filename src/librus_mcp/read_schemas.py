@@ -110,6 +110,20 @@ class DetailResult(WireModel):
     observation: Observation
 
 
+class GradeDetailData(WireModel):
+    grade_id: str
+    comment: Annotated[
+        str | None, Field(description="The whole comment, never shortened; null without one.")
+    ]
+    fields: tuple[tuple[str, str], ...]
+
+
+class GradeDetailResult(WireModel):
+    data: GradeDetailData
+    identity: Identity
+    observation: Observation
+
+
 class FrequencyData(WireModel):
     first_semester: FrequencyMeasure
     second_semester: FrequencyMeasure

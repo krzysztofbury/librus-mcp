@@ -100,6 +100,7 @@ class GradeItem(WireModel):
     kind: GradeKind
     teacher: str | None
     comment: str | None
+    comment_truncated: bool = False
     metadata: tuple[tuple[str, str], ...]
     counts_toward_average: bool | None = None
     weight: int | None = None
@@ -190,6 +191,7 @@ def descriptive_item(record: DescriptiveGrade) -> GradeItem:
         kind=record.kind,
         teacher=record.teacher,
         comment=record.comment,
+        comment_truncated=record.comment_truncated,
         metadata=record.metadata,
         formative_id=record.formative_id,
         grade_id=record.grade_id,
@@ -206,6 +208,7 @@ def numeric_item(record: NumericGrade) -> GradeItem:
         kind=record.kind,
         teacher=record.teacher,
         comment=record.comment,
+        comment_truncated=record.comment_truncated,
         metadata=record.metadata,
         counts_toward_average=record.counts_toward_average,
         weight=record.weight,

@@ -1,5 +1,20 @@
 # Native migration verification ownership
 
+## 2.12.0 Full grade comments
+
+2.12.0 pins API 1.13.2. Librus shortens a long grade comment in the grades list
+to about 100 characters ending in an ellipsis; the API's new
+`AccountClient.grade_detail` reads the grade's own detail page with the whole
+comment (librus-python-api#225). `get_grade_detail` exposes it, and grade
+items gain `comment_truncated`. `tests_native/test_grade_detail_stdio.py`
+proves both grades tools flag a shortened comment without requesting a detail
+page, the detail returns the whole comment with its line break, and a
+non-numeric `grade_id` is refused before any request. The catalog budget
+rose to 256 KiB for both profiles
+([ADR 0001](docs/adr/0001-catalog-budget-256-kib.md)).
+`release_verification/measure_tools.py`: 135986 bytes for 33 default tools
+and 149327 bytes for 37 tools.
+
 ## 2.11.1 School-year archive rows mixing marks and text
 
 2.11.1 pins API 1.12.1. The API's weekly live check failed on 2026-11-30: after
