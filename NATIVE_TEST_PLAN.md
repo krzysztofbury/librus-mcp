@@ -12,8 +12,8 @@ page, the detail returns the whole comment with its line break, and a
 non-numeric `grade_id` is refused before any request. The catalog budget
 rose to 256 KiB for both profiles
 ([ADR 0001](docs/adr/0001-catalog-budget-256-kib.md)).
-`release_verification/measure_tools.py`: 135986 bytes for 33 default tools
-and 149327 bytes for 37 tools.
+`release_verification/measure_tools.py`: 136042 bytes for 33 default tools
+and 149383 bytes for 37 tools.
 
 ## 2.11.1 School-year archive rows mixing marks and text
 

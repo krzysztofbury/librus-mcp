@@ -156,7 +156,7 @@ async def get_grade_detail(
     grade_id: Annotated[NumericID, Field(description="A grade's grade_id.")],
     ctx: Context[Runtime, Any],
 ) -> GradeDetailResult:
-    """Get every field Librus shows for one grade, with the whole comment. get_grades and get_grades_window shorten long comments (comment_truncated true); use this for the full text. The grade_id comes from those tools."""
+    """Get every field Librus shows for one grade, with the whole comment. get_grades and get_grades_window shorten long comments (comment_truncated true); use this for the full text. The grade_id comes from those tools; a grade without one has no detail."""
     runtime = ctx.request_context.lifespan_context
     result = await runtime.account(account_alias).grade_detail(grade_id, budget=runtime.budget)
     return GradeDetailResult(

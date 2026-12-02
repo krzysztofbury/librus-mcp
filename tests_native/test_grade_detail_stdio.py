@@ -5,6 +5,7 @@ import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
+from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -14,6 +15,7 @@ from tests_native.wire import Wire
 async def test_grade_detail_returns_the_comment_the_grades_list_shortened():
     async with Wire().serve() as wire:
         wire.long_comment = True
+        wire.descriptive_boxes = True
         with anyio.fail_after(30):
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
@@ -36,6 +38,12 @@ async def test_grade_detail_returns_the_comment_the_grades_list_shortened():
                     assert [(i["comment"], i["comment_truncated"]) for i in items] == [
                         ("Fixture remark that Librus cuts…", True)
                     ]
+                    descriptive = [
+                        (item["comment"], item["comment_truncated"])
+                        for item in (await read(tool))["items"]
+                        if item["record_type"] == "descriptive"
+                    ]
+                    assert descriptive == [("Fixture remark that Librus cuts…", True)]
                 assert not any("/szczegoly/" in path for _, path, _ in wire.calls)
 
                 detail = await read("get_grade_detail", grade_id="303")
@@ -49,4 +57,5 @@ async def test_grade_detail_returns_the_comment_the_grades_list_shortened():
                 refused = await session.call_tool(
                     "get_grade_detail", {"account_alias": "first", "grade_id": "../303"}
                 )
-                assert refused.is_error and len(wire.calls) == calls
+                assert closed(refused) == {"error": {"code": "INVALID_INPUT"}}
+                assert len(wire.calls) == calls

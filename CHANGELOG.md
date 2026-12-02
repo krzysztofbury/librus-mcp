@@ -23,8 +23,8 @@ reconnect the assistant to refresh its tool catalog.
 ### Changed
 
 - The default and all-feature catalog budgets are both 256 KiB (were 132 and
-  144 KiB). The default catalog is 135986 bytes for 33 tools; all features
-  give 149327 bytes for 37.
+  144 KiB). The default catalog is 136042 bytes for 33 tools; all features
+  give 149383 bytes for 37.
 
 ## [2.11.1] - 2026-11-30
 

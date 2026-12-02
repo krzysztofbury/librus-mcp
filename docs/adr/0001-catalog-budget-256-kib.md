@@ -16,8 +16,8 @@ for shortened comments, which fit within about 500 bytes.
 ## Decision
 
 The owner chose the separate tool and raised the default and all-feature
-catalog budgets to 256 KiB each. `measure_tools.py`, `verify_wheel.py` and
-`test_native_stdio.py` check the new bound.
+catalog budgets to 256 KiB each. `verify_wheel.py` and `test_native_stdio.py`
+check the new bound; `measure_tools.py` measures both profiles against it.
 
 ## Why
 
@@ -28,8 +28,8 @@ catalog budgets to 256 KiB each. `measure_tools.py`, `verify_wheel.py` and
 
 ## Consequences
 
-- The default catalog is 135986 bytes for 33 tools and the all-feature one
-  149327 bytes for 37, both well inside the budget.
+- The default catalog is 136042 bytes for 33 tools and the all-feature one
+  149383 bytes for 37, both well inside the budget.
 - Every tool still costs context in each session. A new tool's bytes are
   still measured and recorded in NATIVE_TEST_PLAN.md; the budget is the upper
   bound, not a target.

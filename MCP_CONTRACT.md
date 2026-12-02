@@ -119,7 +119,8 @@ output schema` (TypeScript SDK).
   characters ending in `…`. Numeric, point and descriptive grade items gain
   `comment_truncated` (default `false`): true when the comment ends in an
   ellipsis. `comment` keeps the list's text, so notification identities and
-  stored grades are unchanged
+  stored grades are unchanged. Only a grade with a `grade_id` can be read
+  whole; point grades, formative mirrors and unlinked grades have none
   ([ADR 0001 in librus-python-api](https://github.com/krzysztofbury/librus-python-api/blob/main/docs/adr/0001-grade-comments-on-demand.md)).
 - `get_grade_detail(account_alias, grade_id)` reads that grade's detail page
   (`/przegladaj_oceny/szczegoly/<grade_id>`), one GET with no view selection,
@@ -128,7 +129,7 @@ output schema` (TypeScript SDK).
   Librus shows, in page order. A non-numeric `grade_id` fails before any
   request.
 - The catalog budgets rose to 256 KiB for both profiles so this tool could be
-  added; the default catalog is 135986 bytes for 33 tools.
+  added; the default catalog is 136042 bytes for 33 tools.
 
 ## Additive 2.7 grade IDs and corrections (#88)
 
