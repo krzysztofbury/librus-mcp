@@ -95,10 +95,14 @@ jobs:
       - name: Build package
         run: uv build --no-build-isolation
 
+      - name: Create a ReFS Dev Drive for the Windows configuration tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = ./scripts/new_refs_drive.ps1 -Path "$env:RUNNER_TEMP\refs.vhdx"
+          "MCP_TEST_REFS_DIR=$root" >> $env:GITHUB_ENV
+
       - name: Verify installed wheel and MCP stdio
-        env:
-          # The runners' D: drive, which holds RUNNER_TEMP, is moving to ReFS (runner-images#15315).
-          MCP_TEST_REFS_DIR: ${{ runner.os == 'Windows' && runner.temp || '' }}
         run: |
           uv run python -m release_verification.verify_sdist --sdist dist --out-dir dist/from-sdist
           uv run python -m release_verification.verify_wheel dist/from-sdist --consumer-tests
