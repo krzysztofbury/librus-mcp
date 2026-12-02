@@ -322,6 +322,31 @@ def windows_config_folder(request, tmp_path):
         yield folder
 
 
+@pytest.mark.skipif(os.name != "nt", reason="actual Windows volume check")
+@pytest.mark.parametrize("capability", ["filesystem", "acl_support"])
+def test_windows_config_on_another_file_system_is_refused(tmp_path, monkeypatch, capability):
+    import win32api  # type: ignore[import-untyped]
+    import win32con  # type: ignore[import-untyped]
+
+    path = tmp_path / "config.json"
+    write_config(path)
+    original = path.read_bytes()
+    volume_information = win32api.GetVolumeInformation
+
+    def volume(root):
+        info = list(volume_information(root))
+        if capability == "filesystem":
+            info[4] = "FAT32"
+        else:
+            info[3] &= ~win32con.FILE_PERSISTENT_ACLS
+        return tuple(info)
+
+    monkeypatch.setattr(win32api, "GetVolumeInformation", volume)
+    with pytest.raises(ConfigError, match="requires a local fixed NTFS or ReFS path"):
+        load_config(path)
+    assert path.read_bytes() == original
+
+
 @pytest.mark.skipif(os.name != "nt", reason="actual Windows credential ACL boundary")
 def test_windows_config_rejects_shared_acl_and_hardlink_without_modifying_file(
     windows_config_folder,

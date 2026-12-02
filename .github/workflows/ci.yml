@@ -97,7 +97,7 @@ jobs:
 
       - name: Verify installed wheel and MCP stdio
         env:
-          # The runners' D: drive, which holds RUNNER_TEMP, is ReFS (actions/runner-images#15315).
+          # The runners' D: drive, which holds RUNNER_TEMP, is moving to ReFS (runner-images#15315).
           MCP_TEST_REFS_DIR: ${{ runner.os == 'Windows' && runner.temp || '' }}
         run: |
           uv run python -m release_verification.verify_sdist --sdist dist --out-dir dist/from-sdist
