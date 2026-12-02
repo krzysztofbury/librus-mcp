@@ -1,4 +1,4 @@
-# 3. Old-state and resource-snapshot reads are POSIX-only
+# 4. Old-state and resource-snapshot reads are POSIX-only
 
 ## Context
 

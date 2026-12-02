@@ -20,13 +20,13 @@ unshipped 1.x references retain their scoped GPL license. See
 
 ## Safety boundaries
 
-2.11.1 uses API 1.12.1. Native history, class-free-day, e-Justifications and directory collections are
+2.12.0 uses API 1.13.2. Native history, class-free-day, e-Justifications and directory collections are
 paged in MCP without duplicating upstream traversal. Grade presentation includes
 formative records and their mirror IDs, point records with their period
 results, grade IDs with the all view's correction links (2.7), and behaviour points beside grades (2.8). Modern message query/reference/cursor
 projections preserve archive and filter selection. See [MCP_CONTRACT.md](MCP_CONTRACT.md)
 for exact wire shapes and capability limits. Default/all-feature catalog budgets
-are 132/144 KiB for 32/36 tools; the minimal profile has 28 tools.
+are 256 KiB for 33/37 tools; the minimal profile has 29 tools.
 
 Invalid aliases, dates and bound references fail before upstream requests.
 Native errors become closed codes without causes, HTML, credentials or inputs.
@@ -45,7 +45,7 @@ a resource URI. Windows supports native NTFS publication, not snapshot reads.
 
 POSIX config files must be the current user's regular, no-follow files; a shared
 own file is restricted to 0600 through its opened descriptor. Windows config files
-are read through pinned local-NTFS handles with conservative owner/ACL, reparse and
+are read through pinned local NTFS or ReFS handles with conservative owner/ACL, reparse and
 hardlink checks and are never repaired. Without a configured key, serving creates
 `state_dir/context.key` once (exclusive, never replaced) and reuses it.
 

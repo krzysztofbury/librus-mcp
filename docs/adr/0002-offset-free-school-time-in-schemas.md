@@ -1,4 +1,4 @@
-# 1. Offset-free school time in published schemas
+# 2. Offset-free school time in published schemas
 
 ## Context
 

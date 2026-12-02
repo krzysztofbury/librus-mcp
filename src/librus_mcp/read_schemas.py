@@ -77,7 +77,14 @@ class WindowResult(WireModel, Generic[T]):
     pagination: WindowPagination
 
 
-class GradesWindowResult(WindowResult[GradeRecord]):
+class GradesWindowResult(WireModel):
+    items: tuple[GradeRecord, ...]
+    date_from: date | None
+    date_to: date | None
+    scope: GradeView | AttendanceView
+    identity: Identity
+    observation: Observation
+    pagination: SizedWindowPagination
     behaviour_points: tuple[BehaviourPointsItem, ...] = ()
 
 
@@ -105,6 +112,20 @@ class DetailData(WireModel):
 
 class DetailResult(WireModel):
     data: DetailData
+    identity: Identity
+    observation: Observation
+
+
+class GradeDetailData(WireModel):
+    grade_id: str
+    comment: Annotated[
+        str | None, Field(description="The whole comment, never shortened; null without one.")
+    ]
+    fields: tuple[tuple[str, str], ...]
+
+
+class GradeDetailResult(WireModel):
+    data: GradeDetailData
     identity: Identity
     observation: Observation
 
@@ -160,7 +181,7 @@ class AgendaEventOutput(WireModel):
     subject: str | None
     text: str
     lesson_number: int | None
-    # Why: see docs/adr/0001-offset-free-school-time-in-schemas.md
+    # Why: see docs/adr/0002-offset-free-school-time-in-schemas.md
     at_time: str | None
     metadata_text: str
     metadata: tuple[tuple[str, str], ...]

@@ -175,7 +175,7 @@ class Runtime:
                     PersistenceStore(self.config.state_dir / "native-v2")
                 )
             if self.config.features.notifications:
-                # Why: see docs/adr/0002-results-fit-the-cap-in-both-copies.md
+                # Why: see docs/adr/0003-results-fit-the-cap-in-both-copies.md
                 self._notification_store = await self._stack.enter_async_context(
                     NotificationStore(
                         self.config.state_dir / "native-v2",

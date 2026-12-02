@@ -55,14 +55,17 @@ def read_private_config(path: Path, maximum: int, label: str = "configuration") 
         or len(path.parts) > 128
         or any(part in {".", ".."} or ":" in part for part in path.parts[1:])
     ):
-        raise ConfigError(f"{label} requires a local fixed NTFS path")
+        raise ConfigError(f"{label} requires a local fixed NTFS or ReFS path")
     handles: list[Any] = []
     try:
         if win32file.GetDriveType(path.anchor) != win32con.DRIVE_FIXED:
-            raise ConfigError(f"{label} requires a local fixed NTFS path")
+            raise ConfigError(f"{label} requires a local fixed NTFS or ReFS path")
         volume = win32api.GetVolumeInformation(path.anchor)
-        if volume[4].upper() != "NTFS" or not volume[3] & win32con.FILE_PERSISTENT_ACLS:
-            raise ConfigError(f"{label} requires a local fixed NTFS path")
+        if (
+            volume[4].upper() not in {"NTFS", "REFS"}
+            or not volume[3] & win32con.FILE_PERSISTENT_ACLS
+        ):
+            raise ConfigError(f"{label} requires a local fixed NTFS or ReFS path")
         # Why: no rename or deletion while traversing; reparse points are never credentials.
         for parent in reversed(path.parents):
             handle = win32file.CreateFile(

@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -304,8 +305,53 @@ def test_shared_own_credential_file_is_restricted_and_special_files_rejected(tmp
         load_config(fifo)
 
 
+@pytest.fixture(params=["temporary folder", "ReFS"])
+def windows_config_folder(request, tmp_path):
+    if request.param == "temporary folder":
+        yield tmp_path
+        return
+    refs = os.environ.get("MCP_TEST_REFS_DIR")
+    if not refs:
+        pytest.skip("MCP_TEST_REFS_DIR names a ReFS folder on the CI Windows runners")
+    import win32api  # type: ignore[import-untyped]
+
+    with tempfile.TemporaryDirectory(dir=refs) as name:
+        folder = Path(name)
+        if win32api.GetVolumeInformation(folder.anchor)[4].upper() != "REFS":
+            pytest.skip("this runner's D: drive is not ReFS yet (actions/runner-images#15315)")
+        yield folder
+
+
+@pytest.mark.skipif(os.name != "nt", reason="actual Windows volume check")
+@pytest.mark.parametrize("capability", ["filesystem", "acl_support"])
+def test_windows_config_on_another_file_system_is_refused(tmp_path, monkeypatch, capability):
+    import win32api  # type: ignore[import-untyped]
+    import win32con  # type: ignore[import-untyped]
+
+    path = tmp_path / "config.json"
+    write_config(path)
+    original = path.read_bytes()
+    volume_information = win32api.GetVolumeInformation
+
+    def volume(root):
+        info = list(volume_information(root))
+        if capability == "filesystem":
+            info[4] = "FAT32"
+        else:
+            info[3] &= ~win32con.FILE_PERSISTENT_ACLS
+        return tuple(info)
+
+    monkeypatch.setattr(win32api, "GetVolumeInformation", volume)
+    with pytest.raises(ConfigError, match="requires a local fixed NTFS or ReFS path"):
+        load_config(path)
+    assert path.read_bytes() == original
+
+
 @pytest.mark.skipif(os.name != "nt", reason="actual Windows credential ACL boundary")
-def test_windows_config_rejects_shared_acl_and_hardlink_without_modifying_file(tmp_path):
+def test_windows_config_rejects_shared_acl_and_hardlink_without_modifying_file(
+    windows_config_folder,
+):
+    tmp_path = windows_config_folder
     path = tmp_path / "config.json"
     write_config(path)
     assert load_config(path).accounts[0].alias == "fixture"

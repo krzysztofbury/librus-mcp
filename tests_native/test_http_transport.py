@@ -259,7 +259,7 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
                         ClientSession(*streams[:2]) as session,
                     ):
                         await session.initialize()
-                        assert len((await session.list_tools()).tools) == 32
+                        assert len((await session.list_tools()).tools) == 33
                         listed = await session.call_tool("list_accounts", {})
                         assert listed.structured_content == {
                             "items": [{"account_alias": alias} for alias, _ in accounts]

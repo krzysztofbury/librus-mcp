@@ -93,7 +93,7 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def private_bytes(path: Path, maximum: int) -> bytes:
-    # Why: see docs/adr/0003-old-state-and-snapshot-reads-are-posix-only.md
+    # Why: see docs/adr/0004-old-state-and-snapshot-reads-are-posix-only.md
     if os.name != "posix":
         raise ConfigError("old-state migration requires a qualified POSIX host")
     directory = descriptor = -1

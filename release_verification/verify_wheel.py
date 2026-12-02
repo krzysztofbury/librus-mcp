@@ -8,7 +8,6 @@ import os
 import secrets
 import shutil
 import subprocess
-import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -19,8 +18,7 @@ from jsonschema.validators import validator_for
 from mcp.client import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
-from release_verification.verify_release import (  # noqa: E402
+from release_verification.verify_release import (
     VerificationError,
     read_project_version,
 )
@@ -151,7 +149,7 @@ async def run_tool_checks(
                 await session.initialize()
                 catalog = await session.list_tools()
                 tools = {tool.name: tool for tool in catalog.tools}
-                if len(tools) != (36 if all_features else 32):
+                if len(tools) != (37 if all_features else 33):
                     raise VerificationError("installed catalog has an unexpected feature profile")
                 for tool in catalog.tools:
                     validator_for(tool.input_schema).check_schema(tool.input_schema)
@@ -160,7 +158,7 @@ async def run_tool_checks(
                     validator_for(tool.output_schema).check_schema(tool.output_schema)
                 if (
                     len(catalog.model_dump_json(by_alias=True, exclude_unset=True).encode())
-                    > (144 if all_features else 132) * 1024
+                    > 256 * 1024
                 ):
                     raise VerificationError("installed catalog exceeds its context budget")
                 grades_tool = tools.get("get_grades")

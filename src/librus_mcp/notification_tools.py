@@ -108,7 +108,7 @@ async def adopt_legacy_state(runtime: Runtime, alias: str) -> None:
         if not status.initialized and not status.has_pending_work:
             events: tuple[RecentScheduleEvent, ...] = ()
             if os.name == "posix":
-                # Why: see docs/adr/0003-old-state-and-snapshot-reads-are-posix-only.md
+                # Why: see docs/adr/0004-old-state-and-snapshot-reads-are-posix-only.md
                 try:
                     await asyncio.to_thread(restrict_own_files, paths)
                     inventory = await asyncio.to_thread(inventory_legacy, directory, alias)

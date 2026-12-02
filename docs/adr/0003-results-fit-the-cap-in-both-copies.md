@@ -1,4 +1,4 @@
-# 2. Results fit the 512 KiB cap in both copies
+# 3. Results fit the 512 KiB cap in both copies
 
 ## Context
 

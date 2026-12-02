@@ -23,7 +23,7 @@ from tests_native.errors import closed
 from tests_native.published_schema import STRICT_FORMATS
 
 CONTEXT = "c" * 64
-# Why: escaped twice (docs/adr/0002), about 200 KB of this text is over the 512 KiB cap.
+# Why: escaped twice (docs/adr/0003), about 200 KB of this text is over the 512 KiB cap.
 LONG = 'a"' * 2500
 
 

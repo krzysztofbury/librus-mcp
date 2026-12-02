@@ -183,12 +183,12 @@ async def test_behaviour_points_sit_beside_grades_without_changing_them():
                         "4+",
                         "3",
                     ]
-                    for page in (first, last):
-                        assert page["behaviour_points"][0] == {
-                            "semester": 1,
-                            "tally": 50,
-                            "entries": [plus, minus],
-                        }
+                    assert first["behaviour_points"][0] == {
+                        "semester": 1,
+                        "tally": 50,
+                        "entries": [plus, minus],
+                    }
+                    assert last["behaviour_points"] == []
                 whole = await read("get_grades")
                 assert whole["behaviour_points"][1] == {
                     "semester": 2,
@@ -205,6 +205,61 @@ async def test_behaviour_points_sit_beside_grades_without_changing_them():
                 none = await read("get_grades_window", date_to="2026-09-20")
                 assert none["behaviour_points"] == []
                 assert not any("zachowanie_szczegoly" in path for _, path, _ in wire.calls)
+
+
+@pytest.mark.asyncio
+async def test_a_long_behaviour_list_continues_on_later_pages_instead_of_failing():
+    # Why: 500 multi-line remarks fit the API's 256 KiB page, yet escaped pass 512 KiB.
+    remark = "Fixture remark" + "\nok" * 62
+    extra = tuple(
+        (f"+{index % 5 + 1}", str(1000 + index), f"2026-09-{21 + index % 9}", remark)
+        for index in range(500)
+    )
+    expected = ["11", "12", *(detail for _, detail, _, _ in extra)]
+    async with Wire().serve() as wire:
+        wire.behaviour_points = True
+        wire.behaviour_extra = extra
+        with anyio.fail_after(60):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                for tool in ("get_grades", "get_grades_window"):
+                    pages = []
+                    cursor = None
+                    while not pages or cursor is not None:
+                        arguments = {"account_alias": "first", "limit": 1}
+                        if cursor is not None:
+                            arguments["cursor"] = cursor
+                        result = await session.call_tool(tool, arguments)
+                        assert not result.is_error, (tool, len(pages), closed(result))
+                        await assert_matches_published_schema(session, tool, result)
+                        pages.append(result.structured_content)
+                        cursor = pages[-1]["pagination"]["next_cursor"]
+                    assert [item["raw"] for item in pages[0]["items"]] == ["4+"]
+                    assert [item["raw"] for page in pages for item in page["items"]] == [
+                        "4+",
+                        "3",
+                    ]
+                    behaviour = [item for page in pages for item in page["behaviour_points"]]
+                    entries = [
+                        entry["detail_id"] for item in behaviour for entry in item["entries"]
+                    ]
+                    assert entries == expected
+                    assert 0 < len(pages[0]["behaviour_points"][0]["entries"]) < len(expected)
+                    remarks = [
+                        entry["metadata"][-1] for item in behaviour for entry in item["entries"]
+                    ]
+                    assert remarks[2:] == [["Komentarz", remark]] * len(extra)
+                    assert {(item["semester"], item["tally"]) for item in behaviour} <= {
+                        (1, 50),
+                        (2, -7),
+                    }
+                    if tool == "get_grades":
+                        assert behaviour[-1] == {"semester": 2, "tally": -7, "entries": []}
+                        assert [item["semester"] for item in behaviour].count(2) == 1
+                    assert [page["pagination"]["reason"] for page in pages] == ["item_limit", None]
 
 
 @pytest.mark.asyncio

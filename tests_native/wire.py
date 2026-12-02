@@ -55,6 +55,8 @@ class Wire:
         self.corrections = False
         self.formative_text = "Fixture formative assessment"
         self.behaviour_points = False
+        self.behaviour_extra: tuple[tuple[str, str, str, str], ...] = ()
+        self.long_comment = False
         self.descriptive_boxes = False
         self.sent_payloads = []
         self.send_unknown = False
@@ -345,6 +347,12 @@ class Wire:
                 "</a></span>"
                 + f'<span class="grade-box"><a title="Data: 2026-09-25">{escape(self.grade_suffix)}</a></span></td>',
             )
+            if self.long_comment:
+                body = body.replace(
+                    '<a title="Data: 2026-09-24">',
+                    '<a href="/przegladaj_oceny/szczegoly/303" title="Data: 2026-09-24'
+                    '&lt;br/&gt;Komentarz: Fixture remark that Librus cuts…">',
+                )
             if self.formative:
                 body = body.replace(
                     '<a title="Data: 2026-09-24">',
@@ -353,9 +361,12 @@ class Wire:
             if self.points:
                 body = body.replace("</body>", point_table() + "</body>")
             if self.behaviour_points:
-                body = body.replace("</tbody>", behaviour_row() + "</tbody>", 1)
+                body = body.replace("</tbody>", behaviour_row(self.behaviour_extra) + "</tbody>", 1)
             if self.descriptive_boxes:
-                body = body.replace("</body>", descriptive_box_table() + "</body>")
+                comment = (
+                    "Fixture remark that Librus cuts…" if self.long_comment else "Fixture remark"
+                )
+                body = body.replace("</body>", descriptive_box_table(comment) + "</body>")
             if self.corrections:
                 # Why: other flags rewrite the same anchors.
                 assert not (self.formative or self.shuffle_grades)
@@ -385,6 +396,17 @@ class Wire:
                 )
                 assert body.count(first + second) == 1
                 body = body.replace(first + second, second + first)
+            return web.Response(text=body, content_type="text/html")
+        if request.path == "/przegladaj_oceny/szczegoly/303":
+            body = (
+                '<html><body><div class="container-background">'
+                '<table class="decorated medium center"><tbody>'
+                '<tr class="line0"><th>Ocena</th><td>4+</td></tr>'
+                '<tr class="line1"><th>Licz do średniej</th><td><img src="/images/aktywne.png"></td></tr>'
+                '<tr class="line0"><th>Komentarz</th>'
+                "<td>Fixture remark that Librus cuts<br>short on the grades list.</td></tr>"
+                "</tbody></table></div></body></html>"
+            )
             return web.Response(text=body, content_type="text/html")
         if request.path == "/przegladaj_nb/uczen":
             assert request.method == "POST"
