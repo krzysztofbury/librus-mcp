@@ -23,7 +23,7 @@ Upgrading from 1.x? See [Upgrading from 1.x](#upgrading-from-1x).
 
 ## Quick start
 
-The commands below pin **2.11.1**, using the native API 1.12.1. You need your
+The commands below pin **2.12.0**, using the native API 1.13.2. You need your
 Librus Synergia login and password. Accounts that require interactive
 two-factor authentication are not supported.
 
@@ -109,7 +109,7 @@ Claude Code:
 
 ```bash
 claude mcp add --scope user --transport stdio librus \
-  -- uvx --python 3.14 librus-mcp==2.11.1 --config /absolute/path/to/config.json
+  -- uvx --python 3.14 librus-mcp==2.12.0 --config /absolute/path/to/config.json
 ```
 
 Claude Desktop (Settings > Developer > Edit Config):
@@ -119,7 +119,7 @@ Claude Desktop (Settings > Developer > Edit Config):
   "mcpServers": {
     "librus": {
       "command": "uvx",
-      "args": ["--python", "3.14", "librus-mcp==2.11.1", "--config", "/absolute/path/to/config.json"]
+      "args": ["--python", "3.14", "librus-mcp==2.12.0", "--config", "/absolute/path/to/config.json"]
     }
   }
 }
@@ -129,21 +129,21 @@ Gemini CLI:
 
 ```bash
 gemini mcp add --scope user --transport stdio \
-  librus uvx --python 3.14 librus-mcp==2.11.1 --config /absolute/path/to/config.json
+  librus uvx --python 3.14 librus-mcp==2.12.0 --config /absolute/path/to/config.json
 ```
 
 OpenAI Codex CLI:
 
 ```bash
 codex mcp add librus \
-  -- uvx --python 3.14 librus-mcp==2.11.1 --config /absolute/path/to/config.json
+  -- uvx --python 3.14 librus-mcp==2.12.0 --config /absolute/path/to/config.json
 ```
 
 OpenCode:
 
 ```bash
 opencode mcp add librus --global -- \
-  uvx --python 3.14 librus-mcp==2.11.1 --config /absolute/path/to/config.json
+  uvx --python 3.14 librus-mcp==2.12.0 --config /absolute/path/to/config.json
 ```
 
 Hermes Agent (`~/.hermes/config.yaml`):
@@ -152,13 +152,13 @@ Hermes Agent (`~/.hermes/config.yaml`):
 mcp_servers:
   librus:
     command: "uvx"
-    args: ["--python", "3.14", "librus-mcp==2.11.1", "--config", "/absolute/path/to/config.json"]
+    args: ["--python", "3.14", "librus-mcp==2.12.0", "--config", "/absolute/path/to/config.json"]
 ```
 
 Check the setup without contacting Librus:
 
 ```bash
-uvx --python 3.14 librus-mcp==2.11.1 --config /absolute/path/to/config.json --check-config
+uvx --python 3.14 librus-mcp==2.12.0 --config /absolute/path/to/config.json --check-config
 ```
 
 If a GUI assistant cannot find `uvx`, use its absolute path (`which uvx` or
@@ -174,7 +174,7 @@ use this setup instead.
 
 ### Desktop bundle (preview)
 
-Each release attaches `librus-mcp-2.11.1.mcpb` to its
+Each release attaches `librus-mcp-2.12.0.mcpb` to its
 [GitHub release](https://github.com/krzysztofbury/librus-mcp/releases). Open it
 with an app that supports MCP Bundles, such as Claude Desktop. The app asks for
 the Librus login and password, keeps them in its settings, and installs Python
@@ -195,7 +195,7 @@ readable only by it:
 ```bash
 mkdir -p ~/librus-mcp/data && cd ~/librus-mcp
 # config.json: the same format as above, any number of logins
-docker run --rm ghcr.io/krzysztofbury/librus-mcp:2.11.1 --generate-token > token
+docker run --rm ghcr.io/krzysztofbury/librus-mcp:2.12.0 --generate-token > token
 chmod 600 config.json token
 ```
 
@@ -205,7 +205,7 @@ of `id -u` and `id -g`:
 ```yaml
 services:
   librus-mcp:
-    image: ghcr.io/krzysztofbury/librus-mcp:2.11.1
+    image: ghcr.io/krzysztofbury/librus-mcp:2.12.0
     command: ["--transport", "http", "--allowed-host", "librus-mcp.example.lan:*"]
     user: "1000:1000"
     environment:
@@ -267,7 +267,7 @@ Things to know about HTTP mode:
 
 The same image also runs over stdio for a client on the Docker host:
 `docker run -i --rm -v librus-mcp-data:/data -e LIBRUS_USERNAME -e LIBRUS_PASSWORD
-ghcr.io/krzysztofbury/librus-mcp:2.11.1`.
+ghcr.io/krzysztofbury/librus-mcp:2.12.0`.
 
 ### MCP Registry
 
@@ -279,7 +279,7 @@ and the desktop bundle. Clients that install from the registry ask for
 
 ## Upgrading from 1.x
 
-Change the version in your assistant's configuration to `librus-mcp==2.11.1`, add
+Change the version in your assistant's configuration to `librus-mcp==2.12.0`, add
 `--python 3.14` before it and keep your existing `--config` file. On first start
 2.0 adapts the old setup automatically: it creates the key, restricts shared
 1.x folders to your user, ignores the removed behaviour-notes setting and adopts
@@ -295,10 +295,11 @@ automatically; custom scripts must follow the [migration guide](MIGRATION_2_0.md
 
 ## Tools and safety
 
-The default catalog has 32 typed tools:
+The default catalog has 33 typed tools:
 
 - Accounts/profile: `list_accounts`, `get_student_information`.
-- Grades: `get_grades`, `get_final_grades`, `get_grades_window`.
+- Grades: `get_grades`, `get_final_grades`, `get_grades_window`,
+  `get_grade_detail` (the full text of a comment Librus shortens in the list).
 - Attendance: `get_attendance`, `get_attendance_window`, `get_attendance_detail`,
   `get_attendance_frequency`, `get_subject_frequency`.
 - School: `get_timetable`, `get_announcements`, `get_agenda`, `get_agenda_detail`,
@@ -314,8 +315,8 @@ The default catalog has 32 typed tools:
   `attachments`).
 
 Enabling the `send_message` feature adds `preview_message`, `send_message`,
-`get_send_outcome` and `get_send_history`, for 36 tools. Disabling notifications
-and attachments leaves 28 tools.
+`get_send_outcome` and `get_send_history`, for 37 tools. Disabling notifications
+and attachments leaves 29 tools.
 
 Collections are paged with `limit` and a `cursor`; announcements,
 justifications, agenda and homework pages also end early when long texts would
@@ -349,7 +350,7 @@ last month, and changes no filter. A student login gets
 ### What's new in 2.1
 
 Keep your existing 2.0 configuration, context key and durable state; reconnect
-your assistant to refresh its tool catalog. The server pins API 1.12.1.
+your assistant to refresh its tool catalog. The server pins API 1.13.2.
 
 - Ask for formative assessments or observation cards using `get_grades` or
   `get_grades_window`. `items` can now have `record_type="formative"` with an
@@ -431,9 +432,9 @@ before sharing it anyway.
      | `get_final_grades` | the same page | `final-grades` |
      | `get_student_information` | `https://synergia.librus.pl/informacja` | `profile` |
 
-   - Run `uvx --python 3.14 librus-mcp==2.11.1 inspect-page grades page.html`
+   - Run `uvx --python 3.14 librus-mcp==2.12.0 inspect-page grades page.html`
      with the parser from the table. With Docker:
-     `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/in:ro" ghcr.io/krzysztofbury/librus-mcp:2.11.1 inspect-page grades /in/page.html`
+     `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/in:ro" ghcr.io/krzysztofbury/librus-mcp:2.12.0 inspect-page grades /in/page.html`
      (add `:z` after `ro` on SELinux hosts).
    - Review the output and attach it to the issue.
 
@@ -462,7 +463,7 @@ the tool list it saved.
 - Before 2.10.2, assistants on the TypeScript SDK 1.x showed this message
   instead of every error result. Upgrade to see the error itself.
 - If it persists, run
-  `uvx --python 3.14 librus-mcp==2.11.1 --config /path/to/config.json check-tools`.
+  `uvx --python 3.14 librus-mcp==2.12.0 --config /path/to/config.json check-tools`.
   It checks each result the way assistants do and prints the failing path and
   schema rule, never school data. It calls every read tool that needs no
   reference for every login: about 20 calls per login, each one or more

@@ -33,6 +33,8 @@ from librus_mcp.read_schemas import (
     FirstDay,
     FrequencyData,
     FrequencyResult,
+    GradeDetailData,
+    GradeDetailResult,
     GradesWindowResult,
     HomeworkItemOutput,
     HomeworkResult,
@@ -64,6 +66,7 @@ def register_read_tools(server: MCPServer[Runtime]) -> None:
     selection = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True)
     server.tool(title="Grades by date", annotations=selection)(get_grades_window)
     server.tool(title="Attendance by date", annotations=selection)(get_attendance_window)
+    server.tool(title="Grade details", annotations=ordinary)(get_grade_detail)
     server.tool(title="Attendance details", annotations=ordinary)(get_attendance_detail)
     server.tool(title="Attendance frequency", annotations=ordinary)(get_attendance_frequency)
     server.tool(title="Attendance by subject", annotations=ordinary)(get_subject_frequency)
@@ -85,7 +88,7 @@ async def get_grades_window(
     cursor: Cursor[PresentationCursor] = None,
     limit: PageLimit = 100,
 ) -> GradesWindowResult:
-    """List grades and formative assessments dated within date_from..date_to, without averages (see get_grades). A point grade's raw is a score on the scale its category names. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment. grade_id, corrects and corrected_by: see get_grades. behaviour_points: only entries dated in the range; a long list continues on later pages."""
+    """List grades and formative assessments dated within date_from..date_to, without averages (see get_grades). A point grade's raw is a score on the scale its category names. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment. grade_id, comment_truncated, corrects and corrected_by: see get_grades. behaviour_points: only entries dated in the range; a long list continues on later pages."""
     runtime = ctx.request_context.lifespan_context
     client = runtime.account(account_alias)
     query = ("grades", scope.value, str(date_from), str(date_to))
@@ -152,6 +155,23 @@ async def get_attendance_window(
         identity=result.identity,
         observation=result.observation,
         pagination=pagination,
+    )
+
+
+async def get_grade_detail(
+    account_alias: AccountAliasInput,
+    grade_id: Annotated[NumericID, Field(description="A grade's grade_id.")],
+    ctx: Context[Runtime, Any],
+) -> GradeDetailResult:
+    """Get every field Librus shows for one grade, with the whole comment. get_grades and get_grades_window shorten long comments (comment_truncated true); use this for the full text. The grade_id comes from those tools; a grade without one has no detail."""
+    runtime = ctx.request_context.lifespan_context
+    result = await runtime.account(account_alias).grade_detail(grade_id, budget=runtime.budget)
+    return GradeDetailResult(
+        data=GradeDetailData(
+            grade_id=result.grade_id, comment=result.comment, fields=result.fields
+        ),
+        identity=result.identity,
+        observation=result.observation,
     )
 
 
