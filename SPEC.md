@@ -20,7 +20,7 @@ unshipped 1.x references retain their scoped GPL license. See
 
 ## Safety boundaries
 
-2.12.0 uses API 1.13.2. Native history, class-free-day, e-Justifications and directory collections are
+2.13.0 uses API 1.14.0. Native history, class-free-day, e-Justifications and directory collections are
 paged in MCP without duplicating upstream traversal. Grade presentation includes
 formative records and their mirror IDs, point records with their period
 results, grade IDs with the all view's correction links (2.7), and behaviour points beside grades (2.8). Modern message query/reference/cursor
@@ -41,7 +41,7 @@ checkpoints and uncertainty remain recoverable, not discarded.
 Native publication is the file commit point. Resource hosting is optional and
 bounded to 32 snapshots of at most 256 KiB, expiring after 900 seconds or restart.
 A snapshot failure after commit returns the local file and native digest without
-a resource URI. Windows supports native NTFS publication, not snapshot reads.
+a resource URI. Windows supports native NTFS or ReFS publication, not snapshot reads.
 
 POSIX config files must be the current user's regular, no-follow files; a shared
 own file is restricted to 0600 through its opened descriptor. Windows config files

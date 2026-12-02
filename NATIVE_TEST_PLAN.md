@@ -1,5 +1,16 @@
 # Native migration verification ownership
 
+## 2.13.0 Behaviour points paged by size, ReFS folders
+
+2.13.0 pins API 1.14.0, which accepts state and download folders on ReFS as
+well as NTFS (librus-python-api#229). `get_grades` and `get_grades_window` page
+`behaviour_points` by size under the grades' cursor (#157):
+`tests_native/test_v21_stdio.py` follows the cursors over 500 multi-line
+entries, which returned `LIMIT` before, and sees every grade and behaviour
+entry exactly once; `test_read_boundaries.py` covers the `grades_page` split.
+`release_verification/measure_tools.py`: 136166 bytes for 33 default tools
+and 149507 bytes for 37 tools.
+
 ## 2.12.0 Full grade comments
 
 2.12.0 pins API 1.13.2. Librus shortens a long grade comment in the grades list

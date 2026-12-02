@@ -2,10 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.13.0] - 2026-12-02
+
+Pins `librus-python-api==1.14.0`. Grade pagination gains a reason; reconnect
+the assistant to refresh its tool catalog.
 
 ### Changed
 
+- Windows: state and download folders may be on ReFS as well as NTFS, through
+  API 1.14.0 (librus-python-api#229). Resource snapshots stay POSIX-only.
 - Windows: a configuration or credential file may be on ReFS, which Windows 11
   uses for a Dev Drive, as well as NTFS. The volume must report persistent
   ACLs; the owner-private ACL, reparse-point and hard-link checks are
