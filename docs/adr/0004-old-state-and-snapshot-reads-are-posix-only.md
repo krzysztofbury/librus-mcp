@@ -12,7 +12,7 @@ On POSIX these reads use `O_NOFOLLOW` and descriptor-relative checks of owner
 and mode. Windows has no equivalent public no-follow read boundary that this
 project has qualified: `lstat` followed by a path open does not prove that
 the file read is the one checked, nor its ACL. Windows attachment
-publication itself is qualified separately, on NTFS
+publication itself is qualified separately, on NTFS and ReFS
 (`windows_config.py` covers configuration reads).
 
 ## Decision
