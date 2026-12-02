@@ -317,7 +317,8 @@ def windows_config_folder(request, tmp_path):
 
     with tempfile.TemporaryDirectory(dir=refs) as name:
         folder = Path(name)
-        assert win32api.GetVolumeInformation(folder.anchor)[4].upper() == "REFS"
+        if win32api.GetVolumeInformation(folder.anchor)[4].upper() != "REFS":
+            pytest.skip("this runner's D: drive is not ReFS yet (actions/runner-images#15315)")
         yield folder
 
 
