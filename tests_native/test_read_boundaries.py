@@ -334,3 +334,87 @@ def test_sized_page_edges_an_empty_collection_and_an_oversized_first_item():
         assert error.kind.value == "stale_cursor"
     else:
         raise AssertionError("a cursor for another source was accepted")
+
+
+def test_grades_page_sends_each_behaviour_entry_once_within_the_budget():
+    from datetime import date
+
+    from librus_python_api.exceptions import LibrusError
+
+    from librus_mcp import presentation
+    from librus_mcp.presentation import grades_page, window_page
+    from librus_mcp.schemas import (
+        BehaviourPointEntryItem,
+        BehaviourPointsItem,
+        SizedWindowPagination,
+    )
+
+    entries = tuple(
+        BehaviourPointEntryItem(
+            points=1, detail_id=str(number), category="c", day=date(2026, 9, 21), metadata=()
+        )
+        for number in range(1, 10)
+    )
+    behaviour = (
+        BehaviourPointsItem(semester=1, tally=50, entries=entries),
+        BehaviourPointsItem(semester=2, tally=-7, entries=()),
+    )
+    context = "a" * 64
+    repeated = ("r" * 300,)
+
+    def follow(grades, points=behaviour):
+        pages, cursor = [], None
+        while not pages or cursor is not None:
+            page = grades_page(
+                grades,
+                points,
+                repeated=repeated,
+                context=context,
+                query=("q",),
+                cursor=cursor,
+                limit=2,
+            )
+            pages.append(page)
+            cursor = page[2].next_cursor
+        return pages
+
+    original = presentation.MAX_RESULT_BYTES
+    try:
+        presentation.MAX_RESULT_BYTES = presentation._ENVELOPE_RESERVE + 2000
+        for grades in ((), ("g1", "g2", "g3")):
+            pages = follow(grades)
+            assert [grade for selected, _, _ in pages for grade in selected] == list(grades)
+            items = [item for _, points, _ in pages for item in points]
+            assert [entry for item in items for entry in item.entries] == list(entries)
+            assert [item for item in items if item.semester == 2] == [behaviour[1]]
+            assert {item.tally for item in items if item.semester == 1} == {50}
+            assert 0 < len(pages[0][1][0].entries) < len(entries)
+            assert [pagination.reason for _, _, pagination in pages][-2:] == ["size_limit", None]
+            for selected, points, _ in pages:
+                encoded = presentation._ANY_SEQUENCE.dump_json([selected, points, repeated])
+                assert presentation._cost(encoded) <= 2000
+        first = follow(("g1", "g2", "g3"))[0][2].next_cursor
+        changed = (behaviour[0].model_copy(update={"entries": entries[:-1]}), behaviour[1])
+        try:
+            grades_page(
+                ("g1", "g2", "g3"),
+                changed,
+                repeated=repeated,
+                context=context,
+                query=("q",),
+                cursor=first,
+                limit=2,
+            )
+        except LibrusError as error:
+            assert error.kind.value == "stale_cursor"
+        else:
+            raise AssertionError("a cursor for other behaviour points was accepted")
+    finally:
+        presentation.MAX_RESULT_BYTES = original
+    pages = follow(("g1", "g2", "g3"))
+    assert pages[0][1] == behaviour and [points for _, points, _ in pages[1:]] == [()]
+    _, window = window_page(("g1", "g2", "g3"), context=context, query=("q",), cursor=None, limit=2)
+    assert pages[0][2].next_cursor == window.next_cursor
+    assert follow((), ()) == [
+        ((), (), SizedWindowPagination(next_cursor=None, truncated=False, reason=None))
+    ]

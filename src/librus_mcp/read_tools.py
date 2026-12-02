@@ -16,7 +16,12 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from librus_mcp.presentation import sized_page, validate_window_cursor, window_page
+from librus_mcp.presentation import (
+    grades_page,
+    sized_page,
+    validate_window_cursor,
+    window_page,
+)
 from librus_mcp.read_schemas import (
     AccountAliasInput,
     AgendaEventOutput,
@@ -83,7 +88,7 @@ async def get_grades_window(
     cursor: Cursor[PresentationCursor] = None,
     limit: PageLimit = 100,
 ) -> GradesWindowResult:
-    """List grades and formative assessments dated within date_from..date_to, without averages (see get_grades). A point grade's raw is a score on the scale its category names. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment. grade_id, comment_truncated, corrects and corrected_by: see get_grades. behaviour_points: only entries dated in the range."""
+    """List grades and formative assessments dated within date_from..date_to, without averages (see get_grades). A point grade's raw is a score on the scale its category names. scope also changes the view this login's Librus session remembers and may not apply to formative rows. A grade whose formative_id equals a formative row's assessment.detail_id is one assessment. grade_id, comment_truncated, corrects and corrected_by: see get_grades. behaviour_points: only entries dated in the range; a long list continues on later pages."""
     runtime = ctx.request_context.lifespan_context
     client = runtime.account(account_alias)
     query = ("grades", scope.value, str(date_from), str(date_to))
@@ -91,7 +96,7 @@ async def get_grades_window(
     result = await client.grades_window(
         start=date_from, end=date_to, view=scope, budget=runtime.budget
     )
-    selected, pagination = window_page(
+    selected, behaviour, pagination = grades_page(
         grade_items(
             result.numeric,
             result.descriptive,
@@ -99,6 +104,8 @@ async def get_grades_window(
             result.corrections,
             result.view,
         ),
+        behaviour_points_items(result.behaviour_points),
+        repeated=(),
         context=client.context.identifier,
         query=query,
         cursor=cursor,
@@ -112,7 +119,7 @@ async def get_grades_window(
         identity=result.identity,
         observation=result.observation,
         pagination=pagination,
-        behaviour_points=behaviour_points_items(result.behaviour_points),
+        behaviour_points=behaviour,
     )
 
 

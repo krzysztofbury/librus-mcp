@@ -55,6 +55,7 @@ class Wire:
         self.formative_text = "Fixture formative assessment"
         # Add a Zachowanie row: tally 50 with entries +5 and -3, then -7 alone.
         self.behaviour_points = False
+        self.behaviour_extra: tuple[tuple[str, str, str, str], ...] = ()
         self.long_comment = False
         self.descriptive_boxes = False
         self.sent_payloads = []
@@ -361,7 +362,7 @@ class Wire:
             if self.points:
                 body = body.replace("</body>", point_table() + "</body>")
             if self.behaviour_points:
-                body = body.replace("</tbody>", behaviour_row() + "</tbody>", 1)
+                body = body.replace("</tbody>", behaviour_row(self.behaviour_extra) + "</tbody>", 1)
             if self.descriptive_boxes:
                 comment = (
                     "Fixture remark that Librus cuts…" if self.long_comment else "Fixture remark"

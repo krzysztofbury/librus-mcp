@@ -169,7 +169,7 @@ class GradesResult(WireModel):
     scope: GradeView
     identity: Identity
     observation: Observation
-    pagination: WindowPagination
+    pagination: SizedWindowPagination
 
 
 class AttendanceResult(WireModel):

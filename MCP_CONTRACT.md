@@ -169,15 +169,26 @@ output schema` (TypeScript SDK).
   `/przegladaj_oceny/zachowanie_szczegoly/<id>` link, never fetched),
   `category` (the tooltip's first line), `day` (`Data wystawienia`) and
   `metadata`, the tooltip's labelled lines in order.
-- Points are never grade items: they do not change `items`, their order or
-  cursors, and are not paged. Every page of a result carries the whole list;
-  it is empty for a page without points. In `get_grades_window` an item keeps
+- Points are never grade items: they do not change `items` or their order,
+  and `limit` counts grades only. In `get_grades_window` an item keeps
   its tally and only the entries dated in the range; an item with no such
   entry, including a tally alone, is left out.
-- Because the list is not paged, a login with very many entries can reach the
-  512 KiB result cap and get `LIMIT` from `get_grades`; `get_grades_window`
-  with a narrower range returns fewer entries. The API bounds grades and
-  entries together at 2048 per page.
+- Since #157 the list is paged by size under the grades' cursor, so it no
+  longer pushes a page over the 512 KiB result cap. The first page carries the
+  leading entries that fit half the result budget (net of the averages and
+  summaries every `get_grades` page repeats); a list that fits comes whole on
+  the first page, as before, and later pages carry an empty list. Entries that
+  do not fit follow the last grade: the page with the last grade takes as many
+  as fit, and each further page takes more, ending with `pagination.reason`
+  `size_limit`. Each entry comes once. An item split across pages keeps its
+  `semester` and `tally` on each page it reaches; a semester with no entries
+  comes once, where its position falls. The cursor binds the grades and the
+  entries after the first page, so a change to either makes it
+  `STALE_CURSOR`. Grade pagination's `reason` may therefore be `size_limit`.
+- The API reads a grades page of at most 256 KiB, so the server cap is reached
+  only by entries whose text grows when escaped as JSON, such as multi-line
+  remarks: 500 entries with 200-character multi-line remarks returned `LIMIT`
+  before #157. The API bounds grades and entries together at 2048 per page.
 
 ## Additive 2.4 point grades
 

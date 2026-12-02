@@ -11,6 +11,17 @@ All notable changes to this project will be documented in this file.
   ACLs; the owner-private ACL, reparse-point and hard-link checks are
   unchanged (librus-python-api#229).
 
+### Fixed
+
+- `get_grades` and `get_grades_window` page `behaviour_points` by size under
+  the grades' cursor instead of repeating the whole list on every page. A long
+  behaviour history, such as hundreds of multi-line remarks, used to push
+  every grades page over the 512 KiB result cap and return `LIMIT` whatever
+  `limit` was. A list that fits still comes whole on the first page; later
+  pages now carry an empty list, so each entry comes once. Grade pagination's
+  `reason` may be `size_limit`; reconnect the assistant to refresh its tool
+  catalog.
+
 ## [2.12.0] - 2026-12-02
 
 Pins `librus-python-api==1.13.2`. Adds one tool and one grade item field;
