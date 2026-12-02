@@ -45,7 +45,7 @@ a resource URI. Windows supports native NTFS publication, not snapshot reads.
 
 POSIX config files must be the current user's regular, no-follow files; a shared
 own file is restricted to 0600 through its opened descriptor. Windows config files
-are read through pinned local-NTFS handles with conservative owner/ACL, reparse and
+are read through pinned local NTFS or ReFS handles with conservative owner/ACL, reparse and
 hardlink checks and are never repaired. Without a configured key, serving creates
 `state_dir/context.key` once (exclusive, never replaced) and reuses it.
 

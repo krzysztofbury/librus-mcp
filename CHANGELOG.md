@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Windows: a configuration or credential file may be on ReFS, which Windows 11
+  uses for a Dev Drive, as well as NTFS. The volume must report persistent
+  ACLs; the owner-private ACL, reparse-point and hard-link checks are
+  unchanged (librus-python-api#229).
+
 ## [2.12.0] - 2026-12-02
 
 Pins `librus-python-api==1.13.2`. Adds one tool and one grade item field;
