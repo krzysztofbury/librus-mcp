@@ -312,13 +312,12 @@ def windows_config_folder(request, tmp_path):
         return
     refs = os.environ.get("MCP_TEST_REFS_DIR")
     if not refs:
-        pytest.skip("MCP_TEST_REFS_DIR names a ReFS folder on the CI Windows runners")
+        pytest.skip("MCP_TEST_REFS_DIR names the ReFS Dev Drive CI creates on Windows")
     import win32api  # type: ignore[import-untyped]
 
     with tempfile.TemporaryDirectory(dir=refs) as name:
         folder = Path(name)
-        if win32api.GetVolumeInformation(folder.anchor)[4].upper() != "REFS":
-            pytest.skip("this runner's D: drive is not ReFS yet (actions/runner-images#15315)")
+        assert win32api.GetVolumeInformation(folder.anchor)[4].upper() == "REFS"
         yield folder
 
 
