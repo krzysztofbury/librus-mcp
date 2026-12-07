@@ -263,6 +263,86 @@ async def test_a_long_behaviour_list_continues_on_later_pages_instead_of_failing
 
 
 @pytest.mark.asyncio
+async def test_grades_page_one_at_limit_256_with_behaviour_head_stays_under_cap():
+    grades_extra = tuple(
+        (
+            str(index % 6 + 1),
+            f"2026-09-{1 + index % 28:02d}",
+            f'Fixture remark {index:03d} "' + "x" * 78 + '"',
+        )
+        for index in range(254)
+    )
+    remark = "Fixture remark" + "\nok" * 62
+    behaviour_extra = tuple(
+        (f"+{index % 5 + 1}", str(1000 + index), f"2026-09-{21 + index % 9}", remark)
+        for index in range(320)
+    )
+    expected_behaviour = ["11", "12", *(detail for _, detail, _, _ in behaviour_extra)]
+    async with Wire().serve() as wire:
+        wire.grades_extra = grades_extra
+        wire.behaviour_points = True
+        wire.behaviour_extra = behaviour_extra
+        with anyio.fail_after(60):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                for tool in ("get_grades", "get_grades_window"):
+                    pages = []
+                    cursor = None
+                    while not pages or cursor is not None:
+                        arguments = {"account_alias": "first", "limit": 256}
+                        if cursor is not None:
+                            arguments["cursor"] = cursor
+                        result = await session.call_tool(tool, arguments)
+                        assert not result.is_error, (tool, len(pages), closed(result))
+                        assert len(result.model_dump_json(by_alias=True).encode()) <= 512 * 1024
+                        await assert_matches_published_schema(session, tool, result)
+                        pages.append(result.structured_content)
+                        cursor = pages[-1]["pagination"]["next_cursor"]
+                    assert pages[0]["pagination"]["reason"] == "size_limit"
+                    assert pages[0]["pagination"]["next_cursor"] is not None
+                    all_grades = [item for page in pages for item in page["items"]]
+                    assert len(all_grades) == 256
+                    assert sorted(
+                        item["comment"] for item in all_grades if item["comment"] is not None
+                    ) == sorted(comment for _, _, comment in grades_extra)
+                    entries = [
+                        entry["detail_id"]
+                        for page in pages
+                        for item in page["behaviour_points"]
+                        for entry in item["entries"]
+                    ]
+                    assert entries == expected_behaviour
+                    assert (
+                        0
+                        < len(pages[0]["behaviour_points"][0]["entries"])
+                        < len(expected_behaviour)
+                    )
+                wire.behaviour_extra = ()
+                first = await session.call_tool(
+                    "get_grades", {"account_alias": "first", "limit": 100}
+                )
+                assert not first.is_error
+                assert [
+                    entry["detail_id"]
+                    for item in first.structured_content["behaviour_points"]
+                    for entry in item["entries"]
+                ] == ["11", "12"]
+                second = await session.call_tool(
+                    "get_grades",
+                    {
+                        "account_alias": "first",
+                        "limit": 100,
+                        "cursor": first.structured_content["pagination"]["next_cursor"],
+                    },
+                )
+                assert not second.is_error
+                assert second.structured_content["behaviour_points"] == []
+
+
+@pytest.mark.asyncio
 async def test_descriptive_grades_shown_as_boxes_reach_both_grade_tools():
     # Why: before API 1.10.1 (librus-python-api#173) these boxes failed every grade read.
     async with Wire().serve() as wire:

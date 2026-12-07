@@ -1,5 +1,19 @@
 # Native migration verification ownership
 
+## 2.13.1 Bounded grades page 1 at limit=256, API 1.14.1
+
+2.13.1 pins API 1.14.1 (requiring `lxml>=6.2.1`, librus-python-api#238) and
+fixes #169: `get_grades` and `get_grades_window` now check the byte budget
+while selecting grades and yield behaviour-head space for a large first grade
+(and omit the head when grades are empty), so page 1 at `limit=256` with a
+half-budget behaviour head returns under 512 KiB with `next_cursor` instead of
+`LIMIT`. `tests_native/test_v21_stdio.py` exercises 256 grades with 100-character
+comments and 322 multi-line behaviour entries over real stdio at the real 512
+KiB cap; `tests_native/test_read_boundaries.py` covers head yielding, limit
+changes across pages, oversized first-grade continuation and uneven entries
+with empty grades. `release_verification/measure_tools.py`: 136166 bytes for 33
+default tools and 149507 bytes for 37 tools (unchanged from 2.13.0).
+
 ## 2.13.0 Behaviour points paged by size, ReFS folders
 
 2.13.0 pins API 1.14.0, which accepts state and download folders on ReFS as

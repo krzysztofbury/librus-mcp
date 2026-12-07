@@ -413,3 +413,136 @@ def test_grades_page_sends_each_behaviour_entry_once_within_the_budget():
     assert follow((), ()) == [
         ((), (), SizedWindowPagination(next_cursor=None, truncated=False, reason=None))
     ]
+
+
+def test_grades_page_head_yields_to_a_large_first_grade_and_survives_limit_change():
+    from datetime import date
+
+    from librus_mcp import presentation
+    from librus_mcp.presentation import grades_page
+    from librus_mcp.schemas import BehaviourPointEntryItem, BehaviourPointsItem
+
+    entries = tuple(
+        BehaviourPointEntryItem(
+            points=1, detail_id=str(number), category="c", day=date(2026, 9, 21), metadata=()
+        )
+        for number in range(1, 10)
+    )
+    behaviour = (BehaviourPointsItem(semester=1, tally=50, entries=entries),)
+    context = "a" * 64
+    original = presentation.MAX_RESULT_BYTES
+    try:
+        presentation.MAX_RESULT_BYTES = presentation._ENVELOPE_RESERVE + 2000
+        # Why: first grade exceeds half the budget (1000) so the head must yield entries to it.
+        grades = ("g" * 650, "h" * 200, "g3")
+        pages = []
+        cursor = None
+        for limit in (3, 1, 1, 1, 1, 1):
+            page = grades_page(
+                grades,
+                behaviour,
+                repeated=(),
+                context=context,
+                query=("q",),
+                cursor=cursor,
+                limit=limit,
+            )
+            pages.append(page)
+            cursor = page[2].next_cursor
+            if cursor is None:
+                break
+        assert cursor is None
+        assert [grade for selected, _, _ in pages for grade in selected] == list(grades)
+        assert [
+            entry.detail_id for _, points, _ in pages for item in points for entry in item.entries
+        ] == [entry.detail_id for entry in entries]
+        assert pages[0][0] == (grades[0],)
+        assert pages[0][2].reason == "size_limit"
+        assert pages[1][0] == (grades[1],)
+        assert pages[1][2].reason == "item_limit"
+        for selected, points, _ in pages:
+            encoded = presentation._ANY_SEQUENCE.dump_json([selected, points])
+            assert presentation._cost(encoded) <= 2000
+        oversized = ("x" * 1500, "g2")
+        first, first_points, first_page = grades_page(
+            oversized,
+            behaviour,
+            repeated=(),
+            context=context,
+            query=("q",),
+            cursor=None,
+            limit=2,
+        )
+        assert first == (oversized[0],)
+        assert first_points == ()
+        assert first_page.reason == "size_limit"
+        assert first_page.next_cursor is not None
+        rest_pages = []
+        cursor = first_page.next_cursor
+        while cursor is not None:
+            page = grades_page(
+                oversized,
+                behaviour,
+                repeated=(),
+                context=context,
+                query=("q",),
+                cursor=cursor,
+                limit=2,
+            )
+            rest_pages.append(page)
+            cursor = page[2].next_cursor
+        assert [grade for selected, _, _ in rest_pages for grade in selected] == ["g2"]
+        assert [
+            entry.detail_id
+            for _, points, _ in rest_pages
+            for item in points
+            for entry in item.entries
+        ] == [entry.detail_id for entry in entries]
+        for selected, points, _ in rest_pages:
+            encoded = presentation._ANY_SEQUENCE.dump_json([selected, points])
+            assert presentation._cost(encoded) <= 2000
+        # Why: empty grades with a large second behaviour entry must still fit within budget.
+        uneven_entries = (
+            BehaviourPointEntryItem(
+                points=1,
+                detail_id="1",
+                category="a" * 350,
+                day=date(2026, 9, 21),
+                metadata=(),
+            ),
+            BehaviourPointEntryItem(
+                points=1,
+                detail_id="2",
+                category="b" * 550,
+                day=date(2026, 9, 21),
+                metadata=(),
+            ),
+        )
+        uneven = (BehaviourPointsItem(semester=1, tally=10, entries=uneven_entries),)
+        empty_pages = []
+        cursor = None
+        while not empty_pages or cursor is not None:
+            page = grades_page(
+                (),
+                uneven,
+                repeated=(),
+                context=context,
+                query=("q",),
+                cursor=cursor,
+                limit=2,
+            )
+            empty_pages.append(page)
+            cursor = page[2].next_cursor
+        assert len(empty_pages) == 2
+        assert [
+            entry.detail_id
+            for _, points, _ in empty_pages
+            for item in points
+            for entry in item.entries
+        ] == ["1", "2"]
+        assert [page[2].reason for page in empty_pages] == ["size_limit", None]
+        for selected, points, _ in empty_pages:
+            encoded = presentation._ANY_SEQUENCE.dump_json([selected, points])
+            assert presentation._cost(encoded) <= 2000
+    finally:
+        presentation.MAX_RESULT_BYTES = original

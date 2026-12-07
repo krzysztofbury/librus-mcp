@@ -1,6 +1,6 @@
 [project]
 name = "librus-mcp"
-version = "2.13.0"
+version = "2.13.1"
 description = "MCP server for Librus Synergia using the independent librus-python-api"
 authors = [{name = "Krzysztof Bury", email = "contact@datacraze.io"}]
 license = "MIT"
@@ -20,7 +20,7 @@ classifiers = [
 # interchangeable here.
 dependencies = [
     "mcp>=2.2.0,<3",
-    "librus-python-api==1.14.0",
+    "librus-python-api==1.14.1",
     "pydantic>=2.12,<3",
     # Serves the self-hosted HTTP transport; mcp already depends on it.
     "uvicorn>=0.35,<1",
@@ -59,7 +59,7 @@ dev = [
 mutation = [
     # mutmut's fork-based runner is POSIX-only; normal platform CI stays offline
     # and installs the dev group without mutation tooling.
-    "mutmut==3.8.1; sys_platform != 'win32'",
+    "mutmut==3.9.0; sys_platform != 'win32'",
 ]
 
 [tool.uv]

@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.13.1] - 2026-12-07
+
+Pins `librus-python-api==1.14.1`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_grades` and `get_grades_window` now keep page 1 under the 512 KiB result
+  cap at `limit=256` with a half-budget behaviour head (#169). Grades stop
+  before exceeding the remaining budget with `pagination.reason` `size_limit`
+  and return `next_cursor` instead of `LIMIT`, the head gives up entries when
+  the first grade needs the room, and an empty grades list pages behaviour
+  entries without overflowing the budget. Every grade and behaviour entry still
+  arrives once across the cursor pages, and `limit=100` with a short behaviour
+  list is unchanged.
+
+### Changed
+
+- Security: pin `librus-python-api==1.14.1`, which requires `lxml>=6.2.1` for
+  GHSA-59qx-3jjv-x996 and GHSA-23p9-v872-36p9 (librus-python-api#238).
+- Update locked `uvicorn` to `0.55.0` and `mutmut` to `3.9.0` (#170), and bump
+  `sigstore/cosign-installer` in the publish workflow to `4.1.4` (#171).
+
 ## [2.13.0] - 2026-12-02
 
 Pins `librus-python-api==1.14.0`. Grade pagination gains a reason; reconnect

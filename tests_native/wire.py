@@ -39,6 +39,7 @@ class Wire:
         self.bad_profile = False
         self.unavailable_profile = False
         self.grade_suffix = "3"
+        self.grades_extra: tuple[tuple[str, str, str], ...] = ()
         self.message_count = 3
         self.message_queries = []
         self.history_empty = False
@@ -342,10 +343,17 @@ class Wire:
                 </tr></thead><tbody><tr><td></td><td>Example Subject</td>
                 <td><span class="grade-box"><a title="Data: 2026-09-24">4+</a></span></td>
                 <td>-</td><td>-</td><td>5</td></tr></tbody></table></body></html>"""
+            extra_boxes = "".join(
+                f'<span class="grade-box"><a title="Data: {escape(day)}'
+                f'&lt;br/&gt;Komentarz: {escape(comment)}">{escape(raw)}</a></span>'
+                for raw, day, comment in self.grades_extra
+            )
             body = body.replace(
                 "</a></span></td>",
                 "</a></span>"
-                + f'<span class="grade-box"><a title="Data: 2026-09-25">{escape(self.grade_suffix)}</a></span></td>',
+                + f'<span class="grade-box"><a title="Data: 2026-09-25">{escape(self.grade_suffix)}</a></span>'
+                + extra_boxes
+                + "</td>",
             )
             if self.long_comment:
                 body = body.replace(
