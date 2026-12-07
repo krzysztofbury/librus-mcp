@@ -59,7 +59,7 @@ dev = [
 mutation = [
     # mutmut's fork-based runner is POSIX-only; normal platform CI stays offline
     # and installs the dev group without mutation tooling.
-    "mutmut==3.8.1; sys_platform != 'win32'",
+    "mutmut==3.9.0; sys_platform != 'win32'",
 ]
 
 [tool.uv]
