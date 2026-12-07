@@ -108,36 +108,49 @@ def grades_page(
     cursor: PresentationCursor | None,
     limit: int,
 ) -> tuple[tuple[T, ...], tuple[BehaviourPointsItem, ...], SizedWindowPagination]:
-    """Page grades by `limit` and behaviour points by size under one cursor.
+    """Page grades and behaviour points by `limit` and size under one cursor.
 
     The first page carries the leading behaviour entries that fit half the
-    result budget, so a short list comes whole with the first grades. Entries
-    that do not fit follow the last grade: the cursor offset counts the grades,
-    then those remaining entries, and later pages carry no others. `repeated`
-    holds the sections every page carries whole, which the budget leaves room
-    for. A semester's item is split by entry and keeps its tally on each page
-    it reaches; a semester with no entries counts as one entry.
+    result budget (leaving room for the first grade when it fits), so a short
+    list comes whole with the first grades. Grades stop before exceeding the
+    budget, with `size_limit`, and behaviour entries that do not fit follow the
+    last grade: the cursor offset counts the grades, then those remaining
+    entries, and later pages carry no others. `repeated` holds the sections
+    every page carries whole, which the budget leaves room for. A semester's
+    item is split by entry and keeps its tally on each page it reaches; a
+    semester with no entries counts as one entry.
     """
     budget = MAX_RESULT_BYTES - _ENVELOPE_RESERVE - _cost(_ANY_SEQUENCE.dump_json(repeated))
+    grade_encodings = [_encode(grade) for grade in grades]
+    grade_costs = [_cost(encoded) for encoded in grade_encodings]
     origins, units = _behaviour_units(behaviour)
     unit_encodings = [_encode(unit) for unit in units]
     unit_costs = [_cost(encoded) for encoded in unit_encodings]
     head = 0
     head_bytes = 0
-    while head < len(units) and head_bytes + unit_costs[head] <= budget // 2:
-        head_bytes += unit_costs[head]
-        head += 1
-    grade_encodings = [_encode(grade) for grade in grades]
+    if grade_costs:
+        head_budget = min(budget // 2, max(0, budget - grade_costs[0]))
+        while head < len(units) and head_bytes + unit_costs[head] <= head_budget:
+            head_bytes += unit_costs[head]
+            head += 1
     sequence: tuple[object, ...] = (*grades, *units[head:])
     source = hashlib.sha256(
         b"[" + b",".join(grade_encodings + unit_encodings[head:]) + b"]"
     ).hexdigest()
     source, query_digest, offset = _start(sequence, context, query, cursor, source=source)
-    end = min(offset + limit, len(grades)) if offset < len(grades) else offset
-    selected = tuple(grades[offset:end])
     taken = list(range(head)) if cursor is None else []
-    used = sum(map(_cost, grade_encodings[offset:end])) + (head_bytes if cursor is None else 0)
+    used = head_bytes if cursor is None else 0
     reason: Literal["item_limit", "size_limit"] = "item_limit"
+    end = offset
+    while end < len(grades):
+        if end - offset == limit:
+            break
+        if end > offset and used + grade_costs[end] > budget:
+            reason = "size_limit"
+            break
+        used += grade_costs[end]
+        end += 1
+    selected = tuple(grades[offset:end])
     while len(grades) <= end < len(sequence):
         index = head + end - len(grades)
         if end > offset and used + unit_costs[index] > budget:
