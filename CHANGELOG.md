@@ -10,10 +10,11 @@ All notable changes to this project will be documented in this file.
   Every other run gets a concurrency group of its own commit: a group per
   branch keeps one waiting run and replaces it with a newer one, so quick
   merges to `main` could skip the CI run of a middle commit.
-- Require uv 0.13.12 through `required-version` in `pyproject.toml`, the one
-  place the uv version is stated. CI, the publish and dependency-drift
-  workflows and the image build install that version, and a test fails when
-  any of them differs.
+- Require uv `>=0.13.12` through `required-version` in `pyproject.toml`, the
+  one place the uv floor is stated. CI, the publish and dependency-drift
+  workflows and the image build pin that exact version while newer uv releases
+  (such as Glama's builder) still sync cleanly, and a test fails when any
+  pinned step drifts.
 
 ## [2.13.1] - 2026-12-07
 

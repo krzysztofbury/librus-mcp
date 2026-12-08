@@ -1,4 +1,4 @@
-"""Every place that installs uv installs the version pyproject.toml requires."""
+"""Every place that installs uv pins the minimum version pyproject.toml requires."""
 
 import re
 import tomllib
@@ -17,8 +17,10 @@ def required_uv():
     if not (PROJECT.exists() and WORKFLOWS.is_dir() and DOCKERFILE.exists()):
         pytest.skip("source checkout only")
     pin = tomllib.loads(PROJECT.read_text(encoding="utf-8"))["tool"]["uv"]["required-version"]
-    assert re.fullmatch(r"==\d+\.\d+\.\d+", pin), "required-version must name one exact uv"
-    return pin.removeprefix("==")
+    assert re.fullmatch(r">=\d+\.\d+\.\d+", pin), (
+        "required-version must set a lower bound (>=X.Y.Z) so external builders on newer uv work"
+    )
+    return pin.removeprefix(">=")
 
 
 def setup_uv_versions():
