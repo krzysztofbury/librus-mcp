@@ -11,6 +11,10 @@ Thank you for your interest in contributing! This document provides guidelines t
     cd librus-mcp
     uv sync --locked --python 3.14
     ```
+    The uv version lives in one place, `required-version` under `[tool.uv]` in
+    `pyproject.toml`, and uv refuses to run here under any other version.
+    Every `setup-uv` step and the Dockerfile's uv image install that version,
+    and `tests_native/test_uv_version.py` fails when one of them drifts.
 3. Create a branch for your change:
     ```bash
     git checkout -b your-branch-name

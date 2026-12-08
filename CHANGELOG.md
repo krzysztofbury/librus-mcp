@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Require uv 0.13.12 through `required-version` in `pyproject.toml`, the one
+  place the uv version is stated. CI, the publish and dependency-drift
+  workflows and the image build install that version, and a test fails when
+  any of them differs.
+
 ## [2.13.1] - 2026-12-07
 
 Pins `librus-python-api==1.14.1`. The tool catalog is unchanged.
