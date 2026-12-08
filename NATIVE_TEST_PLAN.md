@@ -14,6 +14,16 @@ changes across pages, oversized first-grade continuation and uneven entries
 with empty grades. `release_verification/measure_tools.py`: 136166 bytes for 33
 default tools and 149507 bytes for 37 tools (unchanged from 2.13.0).
 
+## 2.13.1 release live check
+
+Authorized by the owner's release request, on the tagged commit (v2.13.1,
+API 1.14.1) on 2026-12-07, `qualify_native.py --live` on the four owner
+logins: academic 62 passed, 4 `VIEW_DISABLED`, 6 without a reference;
+communication 23 passed, 1 without a sent reference, 4 expected unsupported;
+homework_history 10 passed, 2 without a reference; v21 91 passed, 2 expected
+unsupported. The API's release live check of the 1.14.1 wheel (`lxml==6.2.1`)
+passed on the same four logins. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.13.0 Behaviour points paged by size, ReFS folders
 
 2.13.0 pins API 1.14.0, which accepts state and download folders on ReFS as
