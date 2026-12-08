@@ -61,7 +61,7 @@ jobs:
         run: uv run mypy
 
       - name: Run tests
-        run: uv run pytest -q
+        run: uv run pytest -n auto -q
 
       - name: Build package
         run: uv build --no-build-isolation

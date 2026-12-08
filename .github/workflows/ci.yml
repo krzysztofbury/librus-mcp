@@ -50,7 +50,7 @@ jobs:
         run: uv run mypy
 
       - name: Run tests
-        run: uv run pytest -q
+        run: uv run pytest -n auto -q
 
       - name: Comment and marked-test ratchet
         run: uv run python scripts/audit_ratchet.py check
