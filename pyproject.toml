@@ -63,7 +63,7 @@ mutation = [
 ]
 
 [tool.uv]
-required-version = "==0.13.12"
+required-version = ">=0.13.12"
 # Supply-chain window: resolution ignores files uploaded in the last 7 days,
 # so a freshly published (possibly compromised) release never reaches the lock.
 # Set at the project level, it overrides any user-level setting, and the lock
