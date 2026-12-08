@@ -39,6 +39,8 @@ jobs:
         with:
           version: "0.13.5"
           checksum: "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f" # pragma: allowlist secret - public artifact checksum
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Check lockfile is up to date
         run: uv lock --check
@@ -60,8 +62,17 @@ jobs:
       - name: Strict consumer typing
         run: uv run mypy
 
-      - name: Run tests
-        run: uv run pytest -n auto -q
+      # Checkout-only tests run here; verify_wheel --consumer-tests below runs the
+      # full consumer suite against the wheel rebuilt from the sdist.
+      - name: Run checkout-only tests
+        run: |
+          uv run pytest -n auto -q \
+            release_verification \
+            tests_native/test_release_pipeline.py \
+            tests_native/test_version_references.py \
+            tests_native/test_rerun_workflow.py \
+            tests_native/test_v21_stdio.py::test_the_live_qualifier_accepts_any_parent_coverage_and_the_student_refusal \
+            tests_native/test_v21_stdio.py::test_the_live_qualifier_goes_on_past_a_view_unavailable_for_now
 
       - name: Build package
         run: uv build --no-build-isolation
@@ -186,23 +197,34 @@ jobs:
         with:
           version: "0.13.5"
           checksum: "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f" # pragma: allowlist secret - public artifact checksum
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Install verifier dependencies
         run: |
           uv python install 3.14
           uv sync --locked --python 3.14
 
-      # The image installs the wheel verified and published above, never a rebuild.
-      - name: Build and verify the image from the verified wheel
-        run: |
-          docker build --build-context verified=verified-dist --tag librus-mcp:release .
-          uv run python -m release_verification.verify_image librus-mcp:release
-
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The image installs the wheel verified and published above, never a rebuild.
+      - name: Build the image from the verified wheel
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          build-contexts: verified=verified-dist
+          tags: librus-mcp:release
+          load: true
+          cache-from: type=gha,scope=docker-amd64,ignore-error=true
+          cache-to: type=gha,mode=max,scope=docker-amd64,ignore-error=true
+
+      - name: Verify the image from the verified wheel
+        run: uv run python -m release_verification.verify_image librus-mcp:release
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -211,22 +233,36 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Push amd64 and arm64 images
+      - name: Compute image tags
+        id: tags
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          tags=(--tag "$image:${RELEASE_TAG#v}")
-          # `latest` follows the newest release only, never a backport.
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG" ]; then
-            tags+=(--tag "$image:latest")
-          fi
-          docker buildx build \
-            --platform linux/amd64,linux/arm64 \
-            --build-context verified=verified-dist \
-            --provenance=false \
-            "${tags[@]}" \
-            --push .
+          {
+            echo "tags<<EOF"
+            echo "$image:${RELEASE_TAG#v}"
+            # `latest` follows the newest release only, never a backport.
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG" ]; then
+              echo "$image:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Push amd64 and arm64 images
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-contexts: verified=verified-dist
+          provenance: false
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: |
+            type=gha,scope=docker-amd64,ignore-error=true
+            type=gha,scope=docker-arm64,ignore-error=true
+            type=gha,scope=docker-multiarch,ignore-error=true
+          cache-to: type=gha,mode=max,scope=docker-multiarch,ignore-error=true
 
       # Verify what users pull, not only the local build above.
       - name: Verify the pushed images
