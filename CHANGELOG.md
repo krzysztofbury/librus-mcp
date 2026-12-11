@@ -21,6 +21,10 @@ All notable changes to this project will be documented in this file.
   qualified dependencies, the form Anthropic's directory requires now that it
   no longer lists MCP Bundles. `scripts/build_plugin.py` re-pins it after each
   release.
+- The Claude plugin ships two skills: `school-digest` for a daily or weekly
+  summary of what is new and coming up, and `message-teacher` for the
+  preview, approval and send flow. A test fails when a skill names a tool or
+  field the catalog does not have.
 
 ### Changed
 

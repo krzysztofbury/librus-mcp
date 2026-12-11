@@ -10,6 +10,11 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from librus_python_api.exceptions import ErrorKind
+
+from librus_mcp.config import AppConfig
+from librus_mcp.server import create_server
+from tests_native.test_config import config_data
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
@@ -133,3 +138,53 @@ def test_a_plugin_lock_the_release_did_not_qualify_is_refused(change, reason):
     change(lock)
     with pytest.raises(module.PluginError, match=reason):
         module.check_lock("1.0.0", lock, RELEASE)
+
+
+def _schema_words(schema, words, *, properties):
+    if isinstance(schema, dict):
+        for key, value in schema.items():
+            if key in {"properties", "$defs"} and isinstance(value, dict) and properties:
+                words.update(value)
+            elif key == "enum":
+                words.update(item for item in value if isinstance(item, str))
+            _schema_words(value, words, properties=properties)
+    elif isinstance(schema, list):
+        for value in schema:
+            _schema_words(value, words, properties=properties)
+    return words
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "skill", sorted(PLUGIN.glob("skills/*/SKILL.md")), ids=lambda p: p.parent.name
+)
+async def test_plugin_skills_name_only_tools_inputs_and_fields_the_catalog_has(skill):
+    """A renamed tool, input or field would leave a skill steering agents to a call that fails.
+
+    An input is cited as `tool(input)` and checked against that tool's input schema;
+    any other name must be a tool, or a field or enum value of a tool the skill cites.
+    """
+    server = create_server(
+        AppConfig.model_validate(config_data() | {"features": {"send_message": True}})
+    )
+    tools = {tool.name: tool for tool in await server.list_tools()}
+    text = skill.read_text(encoding="utf-8")
+    frontmatter = re.match(r"---\nname: (?P<name>[a-z-]+)\ndescription: .+\n---\n", text)
+    assert frontmatter and frontmatter["name"] == skill.parent.name
+    spans = re.findall(r"`([^`]+)`", text)
+    inputs = [re.fullmatch(r"(\w+)\(([\w, ]+)\)", span) for span in spans]
+    for call in filter(None, inputs):
+        assert call[1] in tools, call[0]
+        accepted = tools[call[1]].input_schema["properties"]
+        assert set(call[2].replace(" ", "").split(",")) <= set(accepted), call[0]
+    plain = [span for span, call in zip(spans, inputs, strict=True) if call is None]
+    words = {word for span in plain for word in re.findall(r"\b[a-z]+(?:_[a-z]+)*\b", span)}
+    cited = (words | {call[1] for call in filter(None, inputs)}) & set(tools)
+    assert cited
+    known = set(tools)
+    for name in cited:
+        _schema_words(tools[name].output_schema, known, properties=True)
+        _schema_words(tools[name].input_schema, known, properties=False)
+    assert words <= known, sorted(words - known)
+    codes = {code for span in plain for code in re.findall(r"\b[A-Z]+(?:_[A-Z]+)+\b", span)}
+    assert codes <= {kind.name for kind in ErrorKind}, sorted(codes)

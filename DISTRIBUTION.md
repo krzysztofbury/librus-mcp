@@ -14,7 +14,7 @@ HTTP on the user's own Docker host is supported; see README.md.
 | Image `ghcr.io/krzysztofbury/librus-mcp:X` | stdio by default; self-hosted HTTP with `--transport http` | the same, plus `LIBRUS_MCP_TOKEN` or `LIBRUS_MCP_TOKEN_FILE` for HTTP |
 | MCP Bundle `librus-mcp-X.mcpb` | one-click install in apps that support bundles | the app's settings form (login and password marked sensitive) |
 | MCP Registry `io.github.krzysztofbury/librus-mcp` | discovery and install in registry clients and aggregators | the client asks for the environment variables |
-| Claude plugin `plugin/` | `/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp` in Claude Code, and Anthropic's directory once listed | Claude Code's plugin settings (login and password marked sensitive) |
+| Claude plugin `plugin/` | `/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp` in Claude Code; not in Anthropic's directory, which lists it only from a Verified organization | Claude Code's plugin settings (login and password marked sensitive) |
 
 ## Release steps
 
@@ -436,17 +436,25 @@ or without the listing. The directory's checks shape it:
 
 Claude chat ignores local MCP servers, and Cowork skips a server whose
 `userConfig` options have no default, as the login and password have none, so
-the plugin runs in Claude Code only. A plugin that runs a pinned package and a
-Python file is always held for a person at Anthropic to review. The checklist's
-pinning rules open with "If your organization has Verified status, a plugin can
-run packages from npm or PyPI"; whether an account without that status may list
-this plugin shows in the portal's Validate. The plugin has
-no icon: the Librus logo is not ours to use.
+the plugin runs in Claude Code only. The plugin has no icon: the Librus logo is
+not ours to use.
 
-To submit, the owner opens `claude.ai/directory/manage`, selects **Submit new**
+The plugin is not listed in Anthropic's directory. On 2026-12-11 the portal's
+Validate refused it: local MCP servers, files outside the directory's allowed
+list (the plugin's `pyproject.toml`, `uv.lock` and `server.py`) and the
+`network` field are accepted only from Verified organizations. With that
+status, a plugin that runs a pinned package and a Python file is still held for
+a person at Anthropic to review. To submit then, the owner opens `claude.ai/directory/manage`, selects **Submit new**
 and **Plugin bundle**, enters `krzysztofbury/librus-mcp` with plugin path
 `plugin`, and runs **Validate**. `claude plugin validate ./plugin` runs the
 local subset of those checks.
+
+The plugin also ships skills in `plugin/skills/`: `school-digest` (what is new
+and coming up, acknowledging notifications only after delivery) and
+`message-teacher` (the preview, approval and send flow). They name tools and
+fields of the current catalog; `tests_native/test_plugin.py` fails when a skill
+names one the catalog lacks, so a renamed tool updates its skill in the same
+change.
 
 Verified on 2026-12-11 with Claude Code 2.1.341 on Linux, in a throwaway
 `CLAUDE_CONFIG_DIR`: `claude plugin validate ./plugin` and
@@ -456,7 +464,9 @@ username=... --config password=... --config alias=...` installed 2.13.1 and
 stored the login and password in `.credentials.json`, not `settings.json`;
 `claude mcp list` reported the plugin's server connected. The same `uv run`
 command answered `tools/list` with 33 tools. Placeholder credentials, no
-Librus call.
+Librus call. The same install from a local checkout on 2026-12-11 copied both
+skills into the plugin cache (`skills/school-digest/SKILL.md`,
+`skills/message-teacher/SKILL.md`).
 
 ## Directories
 
