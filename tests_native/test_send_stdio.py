@@ -421,3 +421,23 @@ def test_the_form_shows_what_a_terminal_would_hide():
     shown_body = f"Dear{escaped}202eteacher{escaped}001b[2K" + chr(10) + "line" + chr(10)
     assert shown_body + "[5 blank lines]" + chr(10) + "hidden tail" in question
     assert f"Body ({len(body)} characters)" in question
+
+
+@pytest.mark.parametrize(
+    "filler", [" ", chr(9), chr(0xA0), chr(0x3164), chr(0x2800), " " + chr(0x2800)]
+)
+def test_lines_that_only_look_blank_are_counted_too(filler):
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Hi" + (chr(10) + filler) * 7 + chr(10) + "tail"
+    message = SimpleNamespace(recipients=("a",), subject="S", body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    assert "Hi" + chr(10) + "[7 blank lines]" + chr(10) + "tail" in question
+
+
+def test_line_and_paragraph_separators_are_shown_escaped():
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Hi" + chr(0x2028) * 20 + chr(0x2029) + "tail"
+    message = SimpleNamespace(recipients=("a",), subject="S", body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    escaped = "\\" + "u"
+    assert "Hi" + f"{escaped}2028" * 20 + f"{escaped}2029tail" in question

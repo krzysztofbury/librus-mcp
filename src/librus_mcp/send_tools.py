@@ -1,6 +1,5 @@
 """Opt-in native durable sending; no consumer hashing, retries or token dictionary."""
 
-import re
 import unicodedata
 from typing import Annotated, Any
 
@@ -74,14 +73,38 @@ def ask_user_to_approve(
 
 
 def shown(text: str) -> str:
-    """Text for the form with nothing a terminal would hide: controls, bidi marks, blank runs."""
-    visible = "".join(
+    """Text for the form with nothing a terminal would hide: controls, separators, blank runs."""
+    lines = [_visible(line) for line in text.replace("\r\n", "\n").split("\n")]
+    out: list[str] = []
+    blank = 0
+    for line in [*lines, None]:
+        if line is not None and _looks_blank(line):
+            blank += 1
+            continue
+        if blank:
+            out.append(f"[{blank} blank lines]" if blank > 1 else "")
+            blank = 0
+        if line is not None:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _visible(line: str) -> str:
+    return "".join(
         character
-        if character in "\n\t" or unicodedata.category(character) not in {"Cc", "Cf"}
+        if character == "\t" or unicodedata.category(character) not in _HIDDEN
         else f"\\u{ord(character):04x}"
-        for character in text.replace("\r\n", "\n")
+        for character in line
     )
-    return re.sub(r"\n{3,}", lambda run: f"\n[{len(run.group()) - 1} blank lines]\n", visible)
+
+
+def _looks_blank(line: str) -> bool:
+    return all(character.isspace() or character in _FILLERS for character in line)
+
+
+_HIDDEN = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cn", "Cs"})
+# Why: Hangul and braille fillers draw as nothing but are letters and symbols to Unicode.
+_FILLERS = frozenset(chr(code) for code in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800))
 
 
 def prepare(runtime: Runtime, alias: str, message: MessageSubmissionInput) -> SendAttempt:
