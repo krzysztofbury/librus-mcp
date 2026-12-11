@@ -27,9 +27,10 @@ In Claude Code:
   you have none, run `uv python install 3.14` once.
 - A Librus Synergia login without interactive two-factor sign-in.
 
-When you enable the plugin, Claude Code asks for your login, your password and
-a short account name. The login and password are kept in your system's secure
-credential store, not in a settings file.
+When you enable the plugin, Claude Code asks for your login, your password, a
+short account name and whether Claude may send messages (off unless you tick
+it). The login and password are kept in your system's secure credential store,
+not in a settings file.
 
 ## What it runs, sends and stores
 
@@ -45,8 +46,9 @@ credential store, not in a settings file.
   Anthropic's privacy policy.
 - **Stores** its session state, a persistent key and downloaded attachments in
   `~/.librus-mcp` on your computer.
-- Sending messages to the school is off. Opening a received message marks it
-  read in Librus, as the Librus app does.
+- Sending messages to the school is off unless you tick **Allow sending
+  messages**. Opening a received message marks it read in Librus, as the
+  Librus app does.
 
 ## Skills
 
@@ -57,9 +59,10 @@ The plugin adds two skills that Claude loads when a request needs them:
   coming up. It opens no message and confirms notifications only after you
   have the summary.
 - **message-teacher**: writing to a teacher, tutor or the school office. You
-  approve the exact text before it is sent. The plugin leaves sending off;
-  it needs the server's own configuration (the `send_message` feature in the
-  project README).
+  approve the exact text before it is sent. Sending needs the
+  **Allow sending messages** setting; change it with
+  `/plugin configure librus-mcp@librus-mcp`. Releases after 2.13.1 also ask
+  you to confirm each message in a form where Claude Code shows one.
 
 Each skill is a plain `SKILL.md` in the open Agent Skills format. Another
 agent connected to librus-mcp can use them too: copy the folders from

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from librus_python_api.exceptions import ErrorKind
 
-from librus_mcp.config import AppConfig
+from librus_mcp.config import AppConfig, load_config
 from librus_mcp.server import create_server
 from tests_native.test_config import config_data
 
@@ -85,6 +85,28 @@ def test_the_login_reaches_the_server_only_from_sensitive_plugin_settings():
     assert env["LIBRUS_USERNAME"] == "${user_config.username}"
     assert env["LIBRUS_PASSWORD"] == "${user_config.password}"
     assert options["username"]["sensitive"] and options["password"]["sensitive"]
+
+
+@pytest.mark.parametrize("allowed", [False, True])
+def test_sending_is_on_only_when_the_plugin_option_is_ticked(allowed, tmp_path, monkeypatch):
+    """Claude Code renders a boolean option as true or false inside the env string."""
+    option = _json(".claude-plugin/plugin.json")["userConfig"]["allow_sending"]
+    assert option["type"] == "boolean" and option["default"] is False
+    assert not option.get("sensitive")
+    values = {
+        "username": "fixture-login",
+        "password": "fixture-only",  # pragma: allowlist secret - fixture only
+        "alias": "librus",
+        "allow_sending": json.dumps(allowed),
+    }
+    for name in [name for name in os.environ if name.startswith("LIBRUS_")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LIBRUS_CONTEXT_KEY", config_data()["context_key"])
+    for name, value in _json(".mcp.json")["mcpServers"]["librus"]["env"].items():
+        rendered = re.sub(r"\$\{user_config\.(\w+)\}", lambda key: values[key[1]], value)
+        monkeypatch.setenv(name, rendered)
+    assert load_config().features.send_message is allowed
 
 
 def test_plugin_project_pins_one_release_without_tool_tables():

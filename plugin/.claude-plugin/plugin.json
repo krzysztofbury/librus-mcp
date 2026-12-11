@@ -49,6 +49,13 @@
       "description": "Short name for this login in tool calls, for example a child's first name.",
       "default": "librus",
       "required": false
+    },
+    "allow_sending": {
+      "type": "boolean",
+      "title": "Allow sending messages",
+      "description": "Let Claude send Librus messages from this login. Each message needs your approval of its exact text, and a confirmation form where Claude Code shows one. Off by default.",
+      "default": false,
+      "required": false
     }
   }
 }

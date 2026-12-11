@@ -19,7 +19,8 @@
       "env": {
         "LIBRUS_USERNAME": "${user_config.username}",
         "LIBRUS_PASSWORD": "${user_config.password}",
-        "LIBRUS_ALIAS": "${user_config.alias}"
+        "LIBRUS_ALIAS": "${user_config.alias}",
+        "LIBRUS_FEATURES": "{\"send_message\": ${user_config.allow_sending}}"
       }
     }
   }

@@ -13,7 +13,9 @@ yes to the exact text.
 
 Sending is off unless the server's operator turned it on. When
 `preview_message` is missing from the tools, tell the user that sending is
-disabled (the `send_message` feature in the server's configuration) and stop.
+disabled and stop. The Claude plugin turns it on with its Allow sending
+messages setting; other setups use the `send_message` feature in the server's
+configuration.
 
 ## Steps
 
