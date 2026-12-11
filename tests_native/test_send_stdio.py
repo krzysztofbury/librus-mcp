@@ -1,11 +1,21 @@
 """Real MCP durable claims over native SQLite/HTTP, including process restart."""
 
+from types import SimpleNamespace
+
 import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
-from mcp.types import ElicitResult, InputRequiredResult
+from mcp.types import (
+    ClientCapabilities,
+    ElicitationCapability,
+    ElicitResult,
+    FormElicitationCapability,
+    InputRequiredResult,
+    UrlElicitationCapability,
+)
 
+from librus_mcp.send_tools import ask_user_to_approve
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -304,10 +314,11 @@ async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
     tmp_path, answer, sends, handshake
 ):
     asked = []
+    answers = [answer]
 
     async def person(context, params):
         asked.append(params)
-        return answer
+        return answers[-1]
 
     async with Wire().serve() as wire:
         process = server_process(
@@ -337,7 +348,7 @@ async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
                     "send_message",
                     arguments | {"confirmation_token": token, "confirm": True},
                 )
-                (question,) = asked
+                question = asked[0]
                 assert "Fixture subject" in question.message
                 assert "Fixture plain body" in question.message
                 assert "1 recipient?" in question.message
@@ -353,3 +364,60 @@ async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
                         {"account_alias": "sender", "confirmation_token": token},
                     )
                     assert pending.structured_content["data"]["phase"] == "pending"
+                    answers.append(ElicitResult(action="accept", content={"send": True}))
+                    approved = await call_answering(
+                        session,
+                        person,
+                        "send_message",
+                        arguments | {"confirmation_token": token, "confirm": True},
+                    )
+                    assert not approved.is_error
+                    assert len(wire.sent_payloads) == 1
+
+
+FORM = ElicitationCapability(form=FormElicitationCapability())
+
+
+@pytest.mark.parametrize(
+    ("capabilities", "asks"),
+    [
+        (None, False),
+        (ClientCapabilities(), False),
+        (ClientCapabilities(elicitation=ElicitationCapability()), True),
+        (ClientCapabilities(elicitation=FORM), True),
+        (
+            ClientCapabilities(elicitation=ElicitationCapability(url=UrlElicitationCapability())),
+            False,
+        ),
+        (
+            ClientCapabilities(
+                elicitation=ElicitationCapability(
+                    form=FormElicitationCapability(), url=UrlElicitationCapability()
+                )
+            ),
+            True,
+        ),
+    ],
+    ids=["none", "no-elicitation", "bare", "form", "url-only", "form-and-url"],
+)
+def test_the_form_is_asked_exactly_when_the_client_can_show_one(capabilities, asks):
+    """A bare elicitation capability means forms; a url-only client keeps confirm=true."""
+    context = SimpleNamespace(client_capabilities=capabilities)
+    message = SimpleNamespace(recipients=("r",), subject="Subject", body="Body")
+    assert (ask_user_to_approve("sender", message, True, context) is not None) is asks
+
+
+def test_the_form_shows_what_a_terminal_would_hide():
+    """The person approves the text Librus will show, not what a terminal renders."""
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Dear" + chr(0x202E) + "teacher" + chr(0x1B) + "[2K" + chr(13) + chr(10) + "line"
+    body += chr(10) * 6 + "hidden tail"
+    subject = "Sub" + chr(0x200B) + "ject"
+    message = SimpleNamespace(recipients=("a", "b"), subject=subject, body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    escaped = "\\" + "u"
+    assert "2 recipients?" in question
+    assert f"Sub{escaped}200bject" in question
+    shown_body = f"Dear{escaped}202eteacher{escaped}001b[2K" + chr(10) + "line" + chr(10)
+    assert shown_body + "[5 blank lines]" + chr(10) + "hidden tail" in question
+    assert f"Body ({len(body)} characters)" in question

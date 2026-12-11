@@ -8,11 +8,14 @@ import httpx2
 import pytest
 from mcp.client import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from mcp.types import ElicitResult
 
 from librus_mcp.cli import main
 from librus_mcp.config import ConfigError
 from librus_mcp.http_transport import BearerTokenMiddleware, load_token
+from tests_native.errors import closed
 from tests_native.test_native_stdio import REPOSITORY, server_process
+from tests_native.test_send_stdio import call_answering, discover_message
 from tests_native.wire import Wire
 
 TOKEN = "fixture-token-" + "x" * 32  # pragma: allowlist secret - fixture only
@@ -271,5 +274,68 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
                             assert not grades.is_error, grades
                             assert grades.structured_content["items"][0]["raw"] == "4+"
                 assert wire.logins == {login: 1 for _, login in accounts}
+            finally:
+                process.terminate()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("handshake", "asked"),
+    [("initialize", False), ("discover", True)],
+)
+async def test_over_http_only_a_2026_07_28_client_is_asked_to_approve_a_send(
+    tmp_path, handshake, asked
+):
+    """Stateless HTTP keeps no 2025-11-25 capabilities, so that client keeps confirm=true."""
+    questions = []
+
+    async def person(context, params):
+        questions.append(params)
+        return ElicitResult(action="decline")
+
+    port_file = tmp_path / "port"
+    async with Wire().serve() as wire:
+        parameters = server_process(
+            wire.origin,
+            [("sender", "71", "modern")],
+            features={"send_message": True},
+            state_dir=tmp_path / "state",
+            serve=REPORT_PORT.format(port_file=str(port_file))
+            + "from librus_mcp.http_transport import serve_http\n"
+            "serve_http(server, load_config(), host='127.0.0.1', port=0, "
+            f"token={TOKEN.encode()!r}, allowed_hosts=['127.0.0.1:*'])",
+        )
+        async with await anyio.open_process(
+            [sys.executable, "-c", parameters.args[1]], cwd=REPOSITORY, env=parameters.env
+        ) as process:
+            try:
+                with anyio.fail_after(45):
+                    url = f"http://127.0.0.1:{await bound_port(process, port_file)}/mcp"
+                    client = httpx2.AsyncClient(
+                        headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30, trust_env=False
+                    )
+                    async with (
+                        client,
+                        streamable_http_client(url, http_client=client) as streams,
+                        ClientSession(*streams[:2], elicitation_callback=person) as session,
+                    ):
+                        await getattr(session, handshake)()
+                        message = await discover_message(session)
+                        arguments = {"account_alias": "sender", "message": message}
+                        preview = await session.call_tool("preview_message", arguments)
+                        token = preview.structured_content["confirmation_token"]
+                        result = await call_answering(
+                            session,
+                            person,
+                            "send_message",
+                            arguments | {"confirmation_token": token, "confirm": True},
+                        )
+                assert bool(questions) is asked
+                if asked:
+                    assert closed(result) == {"error": {"code": "CONSENT_REQUIRED"}}
+                    assert wire.sent_payloads == []
+                else:
+                    assert result.structured_content["data"]["status"] == "accepted"
+                    assert len(wire.sent_payloads) == 1
             finally:
                 process.terminate()

@@ -1,5 +1,7 @@
 """Opt-in native durable sending; no consumer hashing, retries or token dictionary."""
 
+import re
+import unicodedata
 from typing import Annotated, Any
 
 from librus_python_api import MessagingBackend, SendAttempt
@@ -55,15 +57,31 @@ def ask_user_to_approve(
     capabilities = ctx.client_capabilities
     elicitation = capabilities.elicitation if capabilities is not None else None
     # Why: a bare elicitation capability means form support; url-only clients cannot show one.
-    if not confirm or elicitation is None or (elicitation.form is None and elicitation.url):
+    if (
+        not confirm
+        or elicitation is None
+        or (elicitation.form is None and elicitation.url is not None)
+    ):
         return None
     count = len(message.recipients)
     return Elicit(
         f"Send this Librus message from login {account_alias} to "
         f"{count} recipient{'' if count == 1 else 's'}?\n\n"
-        f"Subject: {message.subject}\n\n{message.body}",
+        f"Subject: {shown(message.subject)}\n\n"
+        f"Body ({len(message.body)} characters):\n{shown(message.body)}",
         SendApproval,
     )
+
+
+def shown(text: str) -> str:
+    """Text for the form with nothing a terminal would hide: controls, bidi marks, blank runs."""
+    visible = "".join(
+        character
+        if character in "\n\t" or unicodedata.category(character) not in {"Cc", "Cf"}
+        else f"\\u{ord(character):04x}"
+        for character in text.replace("\r\n", "\n")
+    )
+    return re.sub(r"\n{3,}", lambda run: f"\n[{len(run.group()) - 1} blank lines]\n", visible)
 
 
 def prepare(runtime: Runtime, alias: str, message: MessageSubmissionInput) -> SendAttempt:

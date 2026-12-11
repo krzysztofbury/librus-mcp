@@ -65,7 +65,9 @@ means a call with an effect the user must agree to was made without that
 consent, before any request, and adds `requires`, the name of the input that
 grants it (`allow_mark_read` for a received message; since 2.6.0
 `allow_consume_events` for `get_new_notifications` asking for new calendar
-events with no stored batch to replay). Other invalid inputs stay
+events with no stored batch to replay). A `send_message` refusal in the
+confirmation form is `CONSENT_REQUIRED` without `requires`: the person
+declined. Other invalid inputs stay
 `INVALID_INPUT` without `requires`. Code locations are opaque and
 change between releases: report them, do not parse them. No validation
 inputs, aliases, messages, credentials, tokens, HTML, causes or raw exception
@@ -296,11 +298,14 @@ mechanism.
   HTTP. Redemption additionally requires `confirm=true` and actual human approval.
   Tokens do not prove approval. When the client declares form elicitation,
   `send_message` with `confirm=true` also asks the person in a form that shows
-  the login, recipient count, subject and body (mid-call on 2025-11-25, as an
-  `input_required` result on 2026-07-28). Only an accepted form with `send`
-  ticked sends; decline, cancel or an unticked box returns `CONSENT_REQUIRED`
-  and leaves the preview pending. A client without forms keeps the
-  `confirm=true` contract alone. Cancellation, lost responses and uncertain
+  the login, recipient count, subject and body, with control and bidi
+  characters escaped and long blank runs counted. Over stdio it asks on both
+  2025-11-25 (mid-call) and 2026-07-28 (an `input_required` result); over the
+  self-hosted HTTP transport, which is stateless, only a 2026-07-28 client is
+  asked. Only an accepted form with `send` ticked sends; decline, cancel or an
+  unticked box returns `CONSENT_REQUIRED` without `requires` and leaves the
+  preview pending. A client without forms keeps the `confirm=true` contract
+  alone. The form is approval only as far as the host is trusted. Cancellation, lost responses and uncertain
   native outcomes never trigger consumer retries. Inspect
   `get_send_outcome`/history.
 - Notification polling is on by default and durably stages delivery. A returned receipt

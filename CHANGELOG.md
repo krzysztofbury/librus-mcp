@@ -10,8 +10,10 @@ All notable changes to this project will be documented in this file.
   supports form elicitation: login, recipient count, subject and body, with a
   "Send it" box. Decline, cancel or an unticked box returns `CONSENT_REQUIRED`
   and leaves the preview pending; clients without forms keep the
-  `confirm=true` flow. Works on both the 2025-11-25 and 2026-07-28 protocols.
-  The input schema is unchanged; the description gains one sentence.
+  `confirm=true` flow. Over stdio it asks on 2025-11-25 and 2026-07-28; over
+  the stateless HTTP transport only 2026-07-28 clients are asked. Control and
+  bidi characters in the subject and body are shown escaped. The input schema
+  is unchanged; the description gains one sentence.
 - A Claude plugin in `plugin/`, with a marketplace file at the repository root:
   `/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp` in
   Claude Code asks for the login and password in the plugin's settings. It
