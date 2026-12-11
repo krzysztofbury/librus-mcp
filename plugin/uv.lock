@@ -332,7 +332,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.13.1"
+version = "2.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "librus-python-api" },
@@ -341,14 +341,14 @@ dependencies = [
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cc/94/5302829ff6582e07d5b204def07b0b2039b0333ea68b0a07e02caefe6d41/librus_mcp-2.13.1.tar.gz", hash = "sha256:13c8a5d1fda09252f9552644e332c60b49dd94d526bb9f42946b20da8fbfab2a", size = 314133, upload-time = "2026-12-07T21:28:12.905Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f0/30/0fccdea11a0ae2eac4f388a75631f19632de78629ae447da687fefd90e3c/librus_mcp-2.14.0.tar.gz", hash = "sha256:d8c2f4da33ffaa58f1efafa3dbfe0e2eb227e81138e031c6687089e0e7b999e9", size = 325274, upload-time = "2026-12-11T14:55:51.144Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/9c/327718ea9cc03a6bd8b86bc5ebd339023c8867c200fe06511abb9d44a413/librus_mcp-2.13.1-py3-none-any.whl", hash = "sha256:32b3b9b5bea03638479d8a84f05fadc196ee403807b0d8fba6ab0654d39d9574", size = 73062, upload-time = "2026-12-07T21:28:11.606Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/bf/507222a751a2d5bfa19eb8a2be4775c631f26a4fa382eee9f4531b1ba651/librus_mcp-2.14.0-py3-none-any.whl", hash = "sha256:40dd7a742f212515c4eb55406c6fe39a66b2da8598b4255989e211d3ee6cb5bc", size = 74289, upload-time = "2026-12-11T14:55:49.868Z" },
 ]
 
 [[package]]
 name = "librus-mcp-plugin"
-version = "2.13.1"
+version = "2.14.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohappyeyeballs" },
@@ -413,7 +413,7 @@ requires-dist = [
     { name = "idna", specifier = "==3.19" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "jsonschema-specifications", specifier = "==2025.9.1" },
-    { name = "librus-mcp", specifier = "==2.13.1" },
+    { name = "librus-mcp", specifier = "==2.14.0" },
     { name = "librus-python-api", specifier = "==1.14.1" },
     { name = "lxml", specifier = "==6.2.1" },
     { name = "mcp", specifier = "==2.3.0" },

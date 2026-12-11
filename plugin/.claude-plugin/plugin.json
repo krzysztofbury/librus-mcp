@@ -1,7 +1,7 @@
 {
   "name": "librus-mcp",
   "displayName": "Librus Synergia",
-  "version": "2.13.1",
+  "version": "2.14.0",
   "description": "Librus Synergia school gradebook: grades, attendance, timetable, homework and messages for a parent or student login.",
   "author": {
     "name": "Krzysztof Bury",
