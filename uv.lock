@@ -688,7 +688,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.13.1"
+version = "2.14.0"
 source = { editable = "." }
 dependencies = [
     { name = "librus-python-api" },
