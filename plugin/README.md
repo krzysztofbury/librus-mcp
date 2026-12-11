@@ -48,6 +48,23 @@ credential store, not in a settings file.
 - Sending messages to the school is off. Opening a received message marks it
   read in Librus, as the Librus app does.
 
+## Skills
+
+The plugin adds two skills that Claude loads when a request needs them:
+
+- **school-digest**: a daily or weekly summary of new grades, absences,
+  messages and announcements, and the homework, tests and timetable changes
+  coming up. It opens no message and confirms notifications only after you
+  have the summary.
+- **message-teacher**: writing to a teacher, tutor or the school office. You
+  approve the exact text before it is sent. Sending is off unless enabled in
+  the server's configuration.
+
+Each skill is a plain `SKILL.md` in the open Agent Skills format. Another
+agent connected to librus-mcp can use them too: copy the folders from
+[`plugin/skills`](https://github.com/krzysztofbury/librus-mcp/tree/main/plugin/skills)
+into that agent's skills directory.
+
 The full policy is in [PRIVACY.md](https://github.com/krzysztofbury/librus-mcp/blob/main/PRIVACY.md).
 For more logins, configuration options and other assistants, see the project
 [README](https://github.com/krzysztofbury/librus-mcp#readme).

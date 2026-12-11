@@ -11,6 +11,10 @@ from pathlib import Path
 
 import pytest
 
+from librus_mcp.config import AppConfig
+from librus_mcp.server import create_server
+from tests_native.test_config import config_data
+
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
 
@@ -133,3 +137,40 @@ def test_a_plugin_lock_the_release_did_not_qualify_is_refused(change, reason):
     change(lock)
     with pytest.raises(module.PluginError, match=reason):
         module.check_lock("1.0.0", lock, RELEASE)
+
+
+def _catalog_names(schema, names):
+    if isinstance(schema, dict):
+        for key, value in schema.items():
+            if key in {"properties", "$defs"} and isinstance(value, dict):
+                names.update(value)
+            _catalog_names(value, names)
+    elif isinstance(schema, list):
+        for value in schema:
+            _catalog_names(value, names)
+    return names
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "skill", sorted(PLUGIN.glob("skills/*/SKILL.md")), ids=lambda p: p.parent.name
+)
+async def test_plugin_skills_name_only_tools_and_fields_the_catalog_has(skill):
+    """A renamed tool or field would leave a skill steering agents to a call that fails."""
+    server = create_server(
+        AppConfig.model_validate(config_data() | {"features": {"send_message": True}})
+    )
+    names = set()
+    for tool in await server.list_tools():
+        names.add(tool.name)
+        _catalog_names([tool.input_schema, tool.output_schema], names)
+    text = skill.read_text(encoding="utf-8")
+    frontmatter = re.match(r"---\nname: (?P<name>[a-z-]+)\ndescription: .+\n---\n", text)
+    assert frontmatter and frontmatter["name"] == skill.parent.name
+    cited = {
+        word
+        for span in re.findall(r"`([^`]+)`", text)
+        for word in re.findall(r"[a-z]+(?:_[a-z]+)*", span)
+    }
+    assert cited
+    assert cited <= names, sorted(cited - names)
