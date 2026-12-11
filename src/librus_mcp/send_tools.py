@@ -4,9 +4,11 @@ from typing import Annotated, Any
 
 from librus_python_api import MessagingBackend, SendAttempt
 from librus_python_api.exceptions import ErrorKind, LibrusError
+from mcp.server.elicitation import AcceptedElicitation, ElicitationResult
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from librus_mcp.message_tools import require_binding
 from librus_mcp.read_schemas import AccountAliasInput
@@ -37,6 +39,31 @@ def register_send_tools(server: MCPServer[Runtime]) -> None:
     )(send_message)
     server.tool(title="Send outcome", annotations=local_read)(get_send_outcome)
     server.tool(title="Send history", annotations=local_read)(get_send_history)
+
+
+class SendApproval(BaseModel):
+    send: bool = Field(title="Send it", description="Send this message to the school now.")
+
+
+def ask_user_to_approve(
+    account_alias: str,
+    message: MessageSubmissionInput,
+    confirm: bool,
+    ctx: Context[Runtime, Any],
+) -> Elicit[SendApproval] | None:
+    """Ask the person, in a form the client shows, when the client can show one."""
+    capabilities = ctx.client_capabilities
+    elicitation = capabilities.elicitation if capabilities is not None else None
+    # Why: a bare elicitation capability means form support; url-only clients cannot show one.
+    if not confirm or elicitation is None or (elicitation.form is None and elicitation.url):
+        return None
+    count = len(message.recipients)
+    return Elicit(
+        f"Send this Librus message from login {account_alias} to "
+        f"{count} recipient{'' if count == 1 else 's'}?\n\n"
+        f"Subject: {message.subject}\n\n{message.body}",
+        SendApproval,
+    )
 
 
 def prepare(runtime: Runtime, alias: str, message: MessageSubmissionInput) -> SendAttempt:
@@ -99,13 +126,18 @@ async def send_message(
         ConfirmationToken, Field(description="Token from preview_message.")
     ],
     ctx: Context[Runtime, Any],
+    approval: Annotated[ElicitationResult[SendApproval], Resolve(ask_user_to_approve)],
     confirm: Annotated[
         bool, Field(strict=True, description="Must be true: the user approved this send.")
     ] = False,
 ) -> MessageSendResult:
-    """Send a message once, after the user approved its preview from preview_message. If data.status is unknown or durable.requires_reconciliation is true, never retry; check get_send_outcome."""
+    """Send a message once, after the user approved its preview from preview_message. A client that shows forms also asks the user to confirm there. If data.status is unknown or durable.requires_reconciliation is true, never retry; check get_send_outcome."""
     if not confirm:
         raise LibrusError(ErrorKind.INVALID_INPUT)
+    if not isinstance(approval, AcceptedElicitation) or (
+        approval.data is not None and not approval.data.send
+    ):
+        raise LibrusError(ErrorKind.CONSENT_REQUIRED)
     runtime = ctx.request_context.lifespan_context
     attempt = prepare(runtime, account_alias, message)
     result = await runtime.sends().execute_send(confirmation_token, attempt, budget=runtime.budget)

@@ -294,8 +294,15 @@ mechanism.
   neither. The tool stays annotated destructive, so a host may confirm it.
 - Sending is opt-in. `preview_message` persists an exact payload binding without
   HTTP. Redemption additionally requires `confirm=true` and actual human approval.
-  Tokens do not prove approval. Cancellation, lost responses and uncertain native
-  outcomes never trigger consumer retries. Inspect `get_send_outcome`/history.
+  Tokens do not prove approval. When the client declares form elicitation,
+  `send_message` with `confirm=true` also asks the person in a form that shows
+  the login, recipient count, subject and body (mid-call on 2025-11-25, as an
+  `input_required` result on 2026-07-28). Only an accepted form with `send`
+  ticked sends; decline, cancel or an unticked box returns `CONSENT_REQUIRED`
+  and leaves the preview pending. A client without forms keeps the
+  `confirm=true` contract alone. Cancellation, lost responses and uncertain
+  native outcomes never trigger consumer retries. Inspect
+  `get_send_outcome`/history.
 - Notification polling is on by default and durably stages delivery. A returned receipt
   must be acknowledged only after delivery. Pending batches replay across process
   restart. Fresh agenda consumption additionally requires

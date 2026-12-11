@@ -4,6 +4,7 @@ import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
+from mcp.types import ElicitResult, InputRequiredResult
 
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
@@ -266,3 +267,89 @@ PersistenceStore.send_outcome = flaky
                     "get_send_outcome", {"account_alias": "sender", "confirmation_token": token}
                 )
                 assert outcome.structured_content["data"]["phase"] == "accepted"
+
+
+async def call_answering(session, person, name, arguments):
+    """Answer each input_required round the way a 2026-07-28 client does."""
+    result = await session.call_tool(name, arguments, allow_input_required=True)
+    while isinstance(result, InputRequiredResult):
+        responses = {
+            key: await person(None, request.params)
+            for key, request in (result.input_requests or {}).items()
+        }
+        result = await session.call_tool(
+            name,
+            arguments,
+            input_responses=responses,
+            request_state=result.request_state,
+            allow_input_required=True,
+        )
+    return result
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("answer", "sends"),
+    [
+        (ElicitResult(action="accept", content={"send": True}), True),
+        (ElicitResult(action="accept", content={"send": False}), False),
+        (ElicitResult(action="decline"), False),
+        (ElicitResult(action="cancel"), False),
+    ],
+    ids=["approved", "unticked", "declined", "cancelled"],
+)
+# Why: 2025-11-25 asks mid-call; 2026-07-28 returns input_required and the client calls again.
+@pytest.mark.parametrize("handshake", ["initialize", "discover"])
+async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
+    tmp_path, answer, sends, handshake
+):
+    asked = []
+
+    async def person(context, params):
+        asked.append(params)
+        return answer
+
+    async with Wire().serve() as wire:
+        process = server_process(
+            wire.origin,
+            [("sender", "71", "modern")],
+            features={"send_message": True},
+            state_dir=tmp_path / "state",
+        )
+        with anyio.fail_after(45):
+            async with (
+                stdio_client(process) as streams,
+                ClientSession(*streams, elicitation_callback=person) as session,
+            ):
+                await getattr(session, handshake)()
+                message = await discover_message(session)
+                arguments = {"account_alias": "sender", "message": message}
+                preview = await session.call_tool("preview_message", arguments)
+                token = preview.structured_content["confirmation_token"]
+                unconfirmed = await session.call_tool(
+                    "send_message", arguments | {"confirmation_token": token}
+                )
+                assert closed(unconfirmed) == {"error": {"code": "INVALID_INPUT"}}
+                assert asked == []
+                result = await call_answering(
+                    session,
+                    person,
+                    "send_message",
+                    arguments | {"confirmation_token": token, "confirm": True},
+                )
+                (question,) = asked
+                assert "Fixture subject" in question.message
+                assert "Fixture plain body" in question.message
+                assert "1 recipient?" in question.message
+                if sends:
+                    assert not result.is_error
+                    assert result.structured_content["data"]["status"] == "accepted"
+                    assert len(wire.sent_payloads) == 1
+                else:
+                    assert closed(result) == {"error": {"code": "CONSENT_REQUIRED"}}
+                    assert wire.sent_payloads == []
+                    pending = await session.call_tool(
+                        "get_send_outcome",
+                        {"account_alias": "sender", "confirmation_token": token},
+                    )
+                    assert pending.structured_content["data"]["phase"] == "pending"

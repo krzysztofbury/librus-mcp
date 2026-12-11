@@ -320,7 +320,9 @@ The default catalog has 33 typed tools:
   `attachments`).
 
 Enabling the `send_message` feature adds `preview_message`, `send_message`,
-`get_send_outcome` and `get_send_history`, for 37 tools. Disabling notifications
+`get_send_outcome` and `get_send_history`, for 37 tools. In a client that
+shows forms, `send_message` also asks you to confirm
+the message in a form; only a ticked "Send it" sends it. Disabling notifications
 and attachments leaves 29 tools.
 
 Collections are paged with `limit` and a `cursor`; announcements,
