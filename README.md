@@ -105,6 +105,11 @@ For a single login you can skip the file and set environment variables instead:
 
 **3. Connect your assistant.** Replace the path with your file's absolute path.
 
+Claude Code can also install the Claude plugin, which asks for one login in its
+settings instead of a configuration file:
+`/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp`. See
+[plugin/README.md](plugin/README.md).
+
 Claude Code:
 
 ```bash

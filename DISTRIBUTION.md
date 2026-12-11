@@ -1,8 +1,8 @@
 # Distribution
 
 librus-mcp always runs on a machine its user controls. It is distributed as a
-PyPI package, a container image, an MCP Bundle and an MCP Registry listing that
-points at all three. There is deliberately no hosted endpoint: a third party
+PyPI package, a container image, an MCP Bundle, an MCP Registry listing that
+points at those three, and a Claude plugin. There is deliberately no hosted endpoint: a third party
 would then hold Librus passwords and children's school data. Self-hosting over
 HTTP on the user's own Docker host is supported; see README.md.
 
@@ -14,6 +14,7 @@ HTTP on the user's own Docker host is supported; see README.md.
 | Image `ghcr.io/krzysztofbury/librus-mcp:X` | stdio by default; self-hosted HTTP with `--transport http` | the same, plus `LIBRUS_MCP_TOKEN` or `LIBRUS_MCP_TOKEN_FILE` for HTTP |
 | MCP Bundle `librus-mcp-X.mcpb` | one-click install in apps that support bundles | the app's settings form (login and password marked sensitive) |
 | MCP Registry `io.github.krzysztofbury/librus-mcp` | discovery and install in registry clients and aggregators | the client asks for the environment variables |
+| Claude plugin `plugin/` | `/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp` in Claude Code, and Anthropic's directory once listed | Claude Code's plugin settings (login and password marked sensitive) |
 
 ## Release steps
 
@@ -53,6 +54,10 @@ When a release of both is needed, publish that library first, then pin it here.
    and `NATIVE_TEST_PLAN.md` in the next change merged to `main`, the next
    release pull request at the latest. Never open a pull request only for
    these records: it ships nothing and costs another CI cycle.
+7. Once the release is on PyPI, re-pin the Claude plugin:
+   `uv run python scripts/build_plugin.py X.Y.Z`, then merge it in a pull
+   request. Anthropic's directory follows `main`, scans the new commit and
+   publishes it, so this is the plugin's release.
 
 ## How a release publishes them
 
@@ -396,7 +401,40 @@ Not verified yet, needing a manual check:
   whether its uv runtime downloads Python 3.14;
 - Hermes Agent and other HTTP clients against the stateless, JSON-response
   transport; the MCP Python SDK client is tested;
-- Anthropic's directory review for bundles, a manual submission per release.
+- the Claude plugin installed from the marketplace in Claude Code on macOS and
+  Windows, and its first directory review.
+
+## The Claude plugin
+
+Anthropic's directory no longer lists MCP Bundles; a local server is listed
+inside a plugin. `plugin/` is that plugin, and `.claude-plugin/marketplace.json`
+at the repository root lets Claude Code install it from this repository before
+or without the listing. The directory's checks shape it:
+
+- it refuses `uvx librus-mcp==X`, since a PyPI version alone does not fix the
+  code that runs. The server starts with `uv run --frozen` from
+  `plugin/uv.lock`, in the exact form and option order the directory's
+  pre-submission checklist gives, through `plugin/server.py`;
+- `plugin/pyproject.toml` may hold no `[tool]` or `[build-system]` table, so
+  it lists `librus-mcp` and the qualified runtime closure from `uv.lock` as
+  exact pins. `scripts/build_plugin.py` writes it, locks it and fails if a
+  version differs or a package has no PyPI wheel. It runs after publication,
+  since the lock needs the published wheel;
+- the login and password are sensitive `userConfig` options that Claude Code
+  keeps in the system credential store and passes as `LIBRUS_USERNAME` and
+  `LIBRUS_PASSWORD`;
+- `--no-python-downloads` is part of the required form, so the user needs
+  Python 3.14 that uv can find (`uv python install 3.14`).
+
+Claude chat ignores local MCP servers; the plugin runs in Claude Code and in
+Cowork sessions on the user's computer. A plugin that runs a pinned package and
+a Python file is always held for a person at Anthropic to review. The plugin has
+no icon: the Librus logo is not ours to use.
+
+To submit, the owner opens `claude.ai/directory/manage`, selects **Submit new**
+and **Plugin bundle**, enters `krzysztofbury/librus-mcp` with plugin path
+`plugin`, and runs **Validate**. `claude plugin validate ./plugin` runs the
+local subset of those checks.
 
 ## Directories
 

@@ -37,7 +37,8 @@ project rules. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs.
   as `RELEASE.md` in `librus-python-api`: a passing live qualification comes
   before the GitHub Release, which starts publication. Bump every pinned version
   in README.md, `server.json` and the docs that name it, date the CHANGELOG
-  entry, and record catalog sizes in NATIVE_TEST_PLAN.md.
+  entry, and record catalog sizes in NATIVE_TEST_PLAN.md. Once the release is on
+  PyPI, re-pin the Claude plugin with `scripts/build_plugin.py`.
 - Wait on CI by run ID for the pushed commit (`gh run watch ID --exit-status`).
   While it runs, compare each job's elapsed time with its finished siblings and
   report an outlier at once instead of waiting.

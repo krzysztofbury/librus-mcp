@@ -1,0 +1,54 @@
+{
+  "name": "librus-mcp",
+  "displayName": "Librus Synergia",
+  "version": "2.13.1",
+  "description": "Librus Synergia school gradebook: grades, attendance, timetable, homework and messages for a parent or student login.",
+  "author": {
+    "name": "Krzysztof Bury",
+    "url": "https://github.com/krzysztofbury"
+  },
+  "homepage": "https://github.com/krzysztofbury/librus-mcp",
+  "repository": "https://github.com/krzysztofbury/librus-mcp",
+  "documentationUrl": "https://github.com/krzysztofbury/librus-mcp#readme",
+  "supportUrl": "https://github.com/krzysztofbury/librus-mcp/issues",
+  "privacyPolicyUrl": "https://github.com/krzysztofbury/librus-mcp/blob/main/PRIVACY.md",
+  "license": "MIT",
+  "keywords": [
+    "librus",
+    "synergia",
+    "school",
+    "gradebook",
+    "education"
+  ],
+  "network": {
+    "hosts": [
+      "synergia.librus.pl",
+      "api.librus.pl",
+      "wiadomosci.librus.pl",
+      "sandbox.librus.pl"
+    ]
+  },
+  "userConfig": {
+    "username": {
+      "type": "string",
+      "title": "Librus login",
+      "description": "Your Librus Synergia login.",
+      "sensitive": true,
+      "required": true
+    },
+    "password": {
+      "type": "string",
+      "title": "Librus password",
+      "description": "Your Librus Synergia password. Accounts that require interactive two-factor login are not supported.",
+      "sensitive": true,
+      "required": true
+    },
+    "alias": {
+      "type": "string",
+      "title": "Account name",
+      "description": "Short name for this login in tool calls, for example a child's first name.",
+      "default": "librus",
+      "required": false
+    }
+  }
+}

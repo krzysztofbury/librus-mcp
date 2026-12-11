@@ -1,0 +1,15 @@
+{
+  "name": "librus-mcp",
+  "description": "Claude plugin for librus-mcp, an MCP server for the Librus Synergia school gradebook.",
+  "owner": {
+    "name": "Krzysztof Bury",
+    "url": "https://github.com/krzysztofbury"
+  },
+  "plugins": [
+    {
+      "name": "librus-mcp",
+      "source": "./plugin",
+      "description": "Librus Synergia school gradebook: grades, attendance, timetable, homework and messages for a parent or student login."
+    }
+  ]
+}
