@@ -1,6 +1,6 @@
 [project]
 name = "librus-mcp"
-version = "2.13.1"
+version = "2.14.0"
 description = "MCP server for Librus Synergia using the independent librus-python-api"
 authors = [{name = "Krzysztof Bury", email = "contact@datacraze.io"}]
 license = "MIT"

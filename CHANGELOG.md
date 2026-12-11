@@ -2,7 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.14.0] - 2026-12-11
+
+Pins `librus-python-api==1.14.1`. The tool catalog is unchanged apart from one
+sentence in `send_message`'s description.
 
 ### Added
 
