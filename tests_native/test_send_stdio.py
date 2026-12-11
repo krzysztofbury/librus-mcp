@@ -424,7 +424,8 @@ def test_the_form_shows_what_a_terminal_would_hide():
 
 
 @pytest.mark.parametrize(
-    "filler", [" ", chr(9), chr(0xA0), chr(0x3164), chr(0x2800), " " + chr(0x2800)]
+    "filler",
+    [" ", chr(9), chr(0xA0), chr(0x3164), chr(0x2800), " " + chr(0x2800), chr(0x34F), chr(0xFE0F)],
 )
 def test_lines_that_only_look_blank_are_counted_too(filler):
     context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))

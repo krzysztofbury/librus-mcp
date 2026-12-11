@@ -99,11 +99,16 @@ def _visible(line: str) -> str:
 
 
 def _looks_blank(line: str) -> bool:
-    return all(character.isspace() or character in _FILLERS for character in line)
+    return all(
+        character.isspace()
+        or character in _FILLERS
+        or unicodedata.category(character) in {"Mn", "Me"}
+        for character in line
+    )
 
 
 _HIDDEN = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cn", "Cs"})
-# Why: Hangul and braille fillers draw as nothing but are letters and symbols to Unicode.
+# Why: Hangul and braille fillers are letters and symbols to Unicode but draw as nothing.
 _FILLERS = frozenset(chr(code) for code in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800))
 
 
