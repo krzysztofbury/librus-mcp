@@ -3,34 +3,59 @@
 
 Anthropic's directory runs Python plugins only through `uv run --frozen` from a
 lock inside the plugin folder, and refuses `[tool]` tables there. So the plugin
-project lists librus-mcp and the qualified runtime closure from uv.lock as
-exact pins, and its own lock must resolve to those same versions. Run it after
-the release is on PyPI, since the lock needs the published wheel.
+project lists librus-mcp and the runtime closure that the release tag's uv.lock
+qualified as exact pins, and its own lock must hold those versions and files.
+Run it after the release is on PyPI, since the lock needs the published wheel.
 """
 
 import argparse
 import json
 import subprocess
+import tempfile
 import tomllib
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
+PYPI = "https://pypi.org/simple"
+OWN = {"librus-mcp", "librus-mcp-plugin"}
 
 
 class PluginError(RuntimeError):
     """The plugin cannot be pinned from these inputs."""
 
 
-def qualified_pins() -> list[str]:
-    exported = subprocess.run(
-        ["uv", "export", "--frozen", "--no-dev", "--no-emit-project", "--no-hashes"]
-        + ["--no-annotate", "--no-header", "--format", "requirements-txt"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
+def _at_tag(version: str, path: str) -> str:
+    shown = subprocess.run(
+        ["git", "show", f"v{version}:{path}"], cwd=ROOT, capture_output=True, text=True
+    )
+    if shown.returncode != 0:
+        raise PluginError(f"cannot read {path} at tag v{version}: {shown.stderr.strip()}")
+    return shown.stdout
+
+
+def qualified_lock(version: str) -> dict[str, dict[str, Any]]:
+    """The release's uv.lock, not main's, which Dependabot moves between releases."""
+    return {
+        package["name"]: package
+        for package in tomllib.loads(_at_tag(version, "uv.lock"))["package"]
+    }
+
+
+def qualified_pins(version: str) -> list[str]:
+    with tempfile.TemporaryDirectory() as temporary:
+        stage = Path(temporary)
+        for name in ("pyproject.toml", "uv.lock"):
+            (stage / name).write_text(_at_tag(version, name), encoding="utf-8")
+        exported = subprocess.run(
+            ["uv", "export", "--frozen", "--no-dev", "--no-emit-project", "--no-hashes"]
+            + ["--no-annotate", "--no-header", "--format", "requirements-txt", "--no-config"],
+            cwd=stage,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
     return [line.strip() for line in exported.splitlines() if line.strip()]
 
 
@@ -45,49 +70,55 @@ dependencies = [{dependencies}
 """
 
 
-def locked(lock_file: Path) -> dict[str, dict]:
-    with lock_file.open("rb") as file:
+def _hashes(package: dict[str, Any]) -> set[str]:
+    files = [*package.get("wheels", []), *([package["sdist"]] if "sdist" in package else [])]
+    return {file["hash"] for file in files}
+
+
+def check_lock(
+    version: str, plugin: dict[str, dict[str, Any]], qualified: dict[str, dict[str, Any]]
+) -> None:
+    if plugin.get("librus-mcp", {}).get("version") != version:
+        raise PluginError(f"plugin lock does not pin librus-mcp {version}")
+    problems = []
+    for name, package in sorted(plugin.items()):
+        if name == "librus-mcp-plugin":
+            continue
+        if package.get("source", {}).get("registry") != PYPI or not package.get("wheels"):
+            problems.append(f"{name} has no PyPI wheel")
+        if name in OWN:
+            continue
+        release = qualified.get(name)
+        if release is None:
+            problems.append(f"{name} is not in the release lock")
+        elif release["version"] != package["version"]:
+            problems.append(f"{name} {package['version']} differs from {release['version']}")
+        elif not _hashes(package) <= _hashes(release):
+            problems.append(f"{name} has files the release lock did not qualify")
+    if problems:
+        raise PluginError("; ".join(problems))
+
+
+def _locked(path: Path) -> dict[str, dict[str, Any]]:
+    with path.open("rb") as file:
         return {package["name"]: package for package in tomllib.load(file)["package"]}
 
 
-def check_lock(version: str) -> None:
-    project = locked(ROOT / "uv.lock")
-    plugin = locked(PLUGIN / "uv.lock")
-    if plugin.get("librus-mcp", {}).get("version") != version:
-        raise PluginError(f"plugin lock does not pin librus-mcp {version}")
-    drift = sorted(
-        name
-        for name, package in plugin.items()
-        if name in project and project[name]["version"] != package["version"]
-    )
-    if drift:
-        raise PluginError("plugin lock differs from uv.lock for " + ", ".join(drift))
-    no_wheel = sorted(
-        name
-        for name, package in plugin.items()
-        if name != "librus-mcp-plugin" and not package.get("wheels")
-    )
-    if no_wheel:
-        raise PluginError("no PyPI wheel locked for " + ", ".join(no_wheel))
-
-
 def pin(version: str) -> None:
-    with (ROOT / "pyproject.toml").open("rb") as file:
-        project_version = tomllib.load(file)["project"]["version"]
-    if project_version != version:
-        raise PluginError(f"uv.lock qualifies {project_version}, not {version}")
     manifest_path = PLUGIN / ".claude-plugin" / "plugin.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest["version"] = version
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    (PLUGIN / "pyproject.toml").write_text(plugin_pyproject(version, qualified_pins()))
+    (PLUGIN / "pyproject.toml").write_text(
+        plugin_pyproject(version, qualified_pins(version)), encoding="utf-8"
+    )
     subprocess.run(["uv", "lock", "--quiet", "--no-config", "--directory", str(PLUGIN)], check=True)
-    check_lock(version)
+    check_lock(version, _locked(PLUGIN / "uv.lock"), qualified_lock(version))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="a librus-mcp version already published on PyPI")
+    parser.add_argument("version", help="a librus-mcp release already tagged and on PyPI")
     arguments = parser.parse_args()
     try:
         pin(arguments.version)

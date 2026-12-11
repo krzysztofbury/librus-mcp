@@ -19,6 +19,9 @@ In Claude Code:
 
 ## What you need
 
+- Claude Code. Claude chat and Cowork do not start this plugin's server.
+- Linux (x86_64 or arm64), a Mac with Apple silicon, or 64-bit Windows on x86.
+  Intel Macs and Windows on ARM lack a prebuilt `cryptography` package.
 - [uv](https://docs.astral.sh/uv/) on your `PATH`.
 - Python 3.14 that uv can find. The plugin never downloads Python itself; if
   you have none, run `uv python install 3.14` once.

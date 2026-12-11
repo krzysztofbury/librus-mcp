@@ -1,8 +1,10 @@
 """The Claude plugin starts the server the way Anthropic's directory accepts."""
 
+import copy
 import importlib.util
 import json
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -27,6 +29,20 @@ DIRECTORY_UV_RUN = [
     "--no-python-downloads",
     "${CLAUDE_PLUGIN_ROOT}/server.py",
 ]
+PYPI = {"registry": "https://pypi.org/simple"}
+RELEASE = {
+    "anyio": {"name": "anyio", "version": "4.0.0", "source": PYPI, "wheels": [{"hash": "a"}]},
+}
+PINNED = {
+    "librus-mcp-plugin": {"name": "librus-mcp-plugin", "version": "1.0.0"},
+    "librus-mcp": {
+        "name": "librus-mcp",
+        "version": "1.0.0",
+        "source": PYPI,
+        "wheels": [{"hash": "m"}],
+    },
+    "anyio": {"name": "anyio", "version": "4.0.0", "source": PYPI, "wheels": [{"hash": "a"}]},
+}
 
 
 def _json(relative: str) -> dict:
@@ -36,10 +52,6 @@ def _json(relative: str) -> dict:
 def _toml(path: Path) -> dict:
     with path.open("rb") as file:
         return tomllib.load(file)
-
-
-def _locked(path: Path) -> dict[str, dict]:
-    return {package["name"]: package for package in _toml(path)["package"]}
 
 
 def _build_plugin():
@@ -58,49 +70,62 @@ def test_server_starts_from_the_plugin_lock_as_the_directory_requires():
 
 
 def test_the_login_reaches_the_server_only_from_sensitive_plugin_settings():
-    manifest = _json(".claude-plugin/plugin.json")
+    options = _json(".claude-plugin/plugin.json")["userConfig"]
     env = _json(".mcp.json")["mcpServers"]["librus"]["env"]
-    options = manifest["userConfig"]
-    referenced = {
-        re.fullmatch(r"\$\{user_config\.(\w+)\}", value).group(1) for value in env.values()
-    }
-    assert referenced <= options.keys()
+    for value in env.values():
+        reference = re.fullmatch(r"\$\{user_config\.(\w+)\}", value)
+        if reference:
+            assert reference.group(1) in options
     assert env["LIBRUS_USERNAME"] == "${user_config.username}"
     assert env["LIBRUS_PASSWORD"] == "${user_config.password}"
     assert options["username"]["sensitive"] and options["password"]["sensitive"]
 
 
-def test_plugin_project_pins_one_published_release_without_tool_tables():
+def test_plugin_project_pins_one_release_without_tool_tables():
     """The directory refuses `[tool]` and `[build-system]` in a plugin's pyproject.toml."""
     project = _toml(PLUGIN / "pyproject.toml")
     version = _json(".claude-plugin/plugin.json")["version"]
     assert set(project) == {"project"}
     assert f"librus-mcp=={version}" in project["project"]["dependencies"]
     assert project["project"]["requires-python"] == "==3.14.*"
-    locked = _locked(PLUGIN / "uv.lock")
-    assert locked["librus-mcp"]["version"] == version
-    assert all(
-        package.get("wheels") for name, package in locked.items() if name != "librus-mcp-plugin"
-    )
 
 
-def test_plugin_lock_matches_the_qualified_lock_of_its_release():
-    """Between a version bump and the post-release re-pin the plugin still names the last release."""
-    version = _json(".claude-plugin/plugin.json")["version"]
-    if _toml(ROOT / "pyproject.toml")["project"]["version"] != version:
-        pytest.skip("plugin is re-pinned after this version reaches PyPI")
-    _build_plugin().check_lock(version)
-
-
-def test_a_drifted_plugin_lock_is_refused(tmp_path, monkeypatch):
+def test_plugin_lock_holds_what_its_release_qualified():
+    """Compared with the release tag, since Dependabot moves main's uv.lock between releases."""
     module = _build_plugin()
-    (tmp_path / "plugin").mkdir()
-    (tmp_path / "uv.lock").write_text('[[package]]\nname = "anyio"\nversion = "4.0.0"\n')
-    (tmp_path / "plugin" / "uv.lock").write_text(
-        '[[package]]\nname = "librus-mcp"\nversion = "1.0.0"\nwheels = [{ url = "w" }]\n'
-        '[[package]]\nname = "anyio"\nversion = "4.1.0"\nwheels = [{ url = "w" }]\n'
+    version = _json(".claude-plugin/plugin.json")["version"]
+    tagged = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"v{version}^{{commit}}"],
+        cwd=ROOT,
+        capture_output=True,
     )
-    monkeypatch.setattr(module, "ROOT", tmp_path)
-    monkeypatch.setattr(module, "PLUGIN", tmp_path / "plugin")
-    with pytest.raises(module.PluginError, match="anyio"):
-        module.check_lock("1.0.0")
+    if tagged.returncode != 0:
+        pytest.skip(f"tag v{version} is not in this checkout")
+    plugin = {package["name"]: package for package in _toml(PLUGIN / "uv.lock")["package"]}
+    module.check_lock(version, plugin, module.qualified_lock(version))
+
+
+def test_a_qualified_plugin_lock_passes():
+    _build_plugin().check_lock("1.0.0", PINNED, RELEASE)
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (lambda lock: lock["librus-mcp"].update(version="0.9.0"), "does not pin librus-mcp 1.0.0"),
+        (lambda lock: lock["anyio"].update(version="4.1.0"), "anyio 4.1.0 differs"),
+        (lambda lock: lock["anyio"]["wheels"].append({"hash": "x"}), "did not qualify"),
+        (lambda lock: lock["anyio"].update(wheels=[]), "anyio has no PyPI wheel"),
+        (lambda lock: lock["anyio"].update(source={"registry": "https://mirror"}), "no PyPI"),
+        (
+            lambda lock: lock.update(idna={**lock["anyio"], "name": "idna"}),
+            "idna is not in the release lock",
+        ),
+    ],
+)
+def test_a_plugin_lock_the_release_did_not_qualify_is_refused(change, reason):
+    module = _build_plugin()
+    lock = copy.deepcopy(PINNED)
+    change(lock)
+    with pytest.raises(module.PluginError, match=reason):
+        module.check_lock("1.0.0", lock, RELEASE)
