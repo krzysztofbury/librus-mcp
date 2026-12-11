@@ -1,5 +1,18 @@
 # Native migration verification ownership
 
+## 2.14.0 Send confirmation form, API 1.14.1
+
+2.14.0 keeps API 1.14.1. `send_message` asks the person to confirm each send in
+a form when the client can show one (#181): `tests_native/test_send_stdio.py`
+covers each answer on the 2025-11-25 and 2026-07-28 handshakes, which
+capability shapes get the form, and the escaping of hidden characters in the
+subject and body; `tests_native/test_http_transport.py` covers the stateless
+HTTP transport, where only a 2026-07-28 client is asked. The Claude plugin's
+skills and Allow sending messages setting (#180, #182) ship with the next
+plugin re-pin. `release_verification/measure_tools.py`: 136166 bytes for 33
+default tools (unchanged) and 149570 bytes for 37 tools (+63 from the
+description sentence).
+
 ## 2.13.1 Bounded grades page 1 at limit=256, API 1.14.1
 
 2.13.1 pins API 1.14.1 (requiring `lxml>=6.2.1`, librus-python-api#238) and
