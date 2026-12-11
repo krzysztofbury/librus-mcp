@@ -63,6 +63,6 @@ that channel is installed, apply it as the last step.
 
 `get_new_notifications`, `get_homework`, `get_agenda` and `get_timetable`
 change the view, week or month this login's Librus session remembers; the
-school sees nothing. Taking calendar news uses it up in Librus: other apps on
-the same login no longer see those events as new. Acknowledging a batch cannot
-be undone.
+school sees nothing. Taking calendar news uses it up: Librus reports each new
+event once, so later checks on this login no longer return it. Acknowledging a
+batch cannot be undone.

@@ -35,8 +35,9 @@ disabled (the `send_message` feature in the server's configuration) and stop.
    result, and ask for a plain yes. The preview expires after five minutes;
    after that, preview again. A preview refused with `UNKNOWN_DELIVERY` means
    this same message may already have gone: tell the user and stop.
-5. **Send.** After the yes, call `send_message` with the same message, the
-   `confirmation_token` and `send_message(confirm)` true. When the client shows
+5. **Send.** After the yes, call `send_message` with the same message,
+   `send_message(confirmation_token)` from the preview and
+   `send_message(confirm)` true. When the client shows
    a confirmation form, the user's answer there decides.
 6. **Result.** Read `data.status`:
    - `accepted`: sent. Tell the user.
@@ -47,4 +48,6 @@ disabled (the `send_message` feature in the server's configuration) and stop.
      what it says, and ask them to check the sent folder in Librus. Start a new
      attempt only after they found the message missing there.
    - An error result: call `get_send_outcome` with the token before anything
-     else, and act on its `phase` as above.
+     else and read its `status` as above (phase `claimed` reports status
+     `unknown`). A null `status`, with phase `pending` or `invalidated`,
+     means it was not sent.
