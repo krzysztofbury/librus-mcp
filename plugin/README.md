@@ -61,7 +61,9 @@ The plugin adds two skills that Claude loads when a request needs them:
 - **message-teacher**: writing to a teacher, tutor or the school office. You
   approve the exact text before it is sent. Sending needs the
   **Allow sending messages** setting; change it with
-  `/plugin configure librus-mcp@librus-mcp`. Releases after 2.13.1 also ask
+  `/plugin configure librus-mcp@librus-mcp`. With 2.13.1 the approval is
+  Claude asking you, so a permission rule that pre-approves the librus tools,
+  or auto mode, can skip it. Releases after 2.13.1 also ask
   you to confirm each message in a form where Claude Code shows one.
 
 Each skill is a plain `SKILL.md` in the open Agent Skills format. Another
