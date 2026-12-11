@@ -13,6 +13,15 @@ plugin re-pin. `release_verification/measure_tools.py`: 136166 bytes for 33
 default tools (unchanged) and 149570 bytes for 37 tools (+63 from the
 description sentence).
 
+## 2.14.0 release live check
+
+Authorized by the owner's release request, on the tagged commit (v2.14.0,
+API 1.14.1) on 2026-12-11, `qualify_native.py --live` on the four owner
+logins: academic 64 passed, 4 `VIEW_DISABLED`, 4 without a reference;
+communication 23 passed, 1 without a sent reference, 4 expected unsupported;
+homework_history 10 passed, 2 without a reference; v21 91 passed, 2 expected
+unsupported. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.13.1 Bounded grades page 1 at limit=256, API 1.14.1
 
 2.13.1 pins API 1.14.1 (requiring `lxml>=6.2.1`, librus-python-api#238) and

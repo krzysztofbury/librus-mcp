@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- The Claude plugin pins 2.14.0, so plugin installs get the send confirmation
+  form, the two skills and the Allow sending messages setting.
+
 ## [2.14.0] - 2026-12-11
 
 Pins `librus-python-api==1.14.1`. The tool catalog is unchanged apart from one

@@ -269,6 +269,19 @@ archive) on all four, and `get_justifications` `UNSUPPORTED_CAPABILITY` on the
 two student logins, all reported as unavailable; 82 operation lines with
 `status=200`. The image was not run locally; CI ran it over stdio and HTTP.
 
+After the 2.14.0 publication on 2026-12-11, on Linux: the wheel and sdist match
+`SHA256SUMS` and PyPI's digests, and the downloaded `librus-mcp-2.14.0.mcpb`
+has the SHA-256 the MCP Registry lists for it; `verify_mcpb` on it passed
+(33 tools, host login loaded). ghcr serves
+`ghcr.io/krzysztofbury/librus-mcp:2.14.0` for amd64 and arm64, `latest` points
+at it, and `verify_image` on the pulled image passed (stdio and HTTP). The
+MCP Registry lists 2.14.0 as latest with its PyPI, image and bundle packages.
+`uvx --refresh --python 3.14 librus-mcp==2.14.0 --config FILE check-tools` with
+`LIBRUS_MCP_LOG_OPERATIONS=1` ran as written on four logins and exited 0: 83
+results OK; completed lessons `VIEW_DISABLED` on all four and
+`get_justifications` `UNSUPPORTED_CAPABILITY` on the two student logins, all
+reported as unavailable; 82 operation lines with `status=200`.
+
 After the 2.13.1 publication on 2026-12-07, on Linux: the wheel and sdist match
 `SHA256SUMS` and PyPI's digests, and the downloaded `librus-mcp-2.13.1.mcpb`
 has the SHA-256 the MCP Registry lists for it; `verify_mcpb` on it passed
