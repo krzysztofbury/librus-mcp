@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- A Claude plugin in `plugin/`, with a marketplace file at the repository root:
+  `/plugin install librus-mcp --marketplace krzysztofbury/librus-mcp` in
+  Claude Code asks for the login and password in the plugin's settings. It
+  starts the server with `uv run --frozen` from its own lock of the release's
+  qualified dependencies, the form Anthropic's directory requires now that it
+  no longer lists MCP Bundles. `scripts/build_plugin.py` re-pins it after each
+  release.
+
 ### Changed
 
 - CI cancels a run only when a newer push to the same pull request arrives.
