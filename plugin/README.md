@@ -57,8 +57,9 @@ The plugin adds two skills that Claude loads when a request needs them:
   coming up. It opens no message and confirms notifications only after you
   have the summary.
 - **message-teacher**: writing to a teacher, tutor or the school office. You
-  approve the exact text before it is sent. Sending is off unless enabled in
-  the server's configuration.
+  approve the exact text before it is sent. The plugin leaves sending off;
+  it needs the server's own configuration (the `send_message` feature in the
+  project README).
 
 Each skill is a plain `SKILL.md` in the open Agent Skills format. Another
 agent connected to librus-mcp can use them too: copy the folders from
