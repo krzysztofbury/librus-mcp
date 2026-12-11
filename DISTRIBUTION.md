@@ -426,7 +426,9 @@ or without the listing. The directory's checks shape it:
   publication, since the lock needs the published wheel;
 - the login and password are sensitive `userConfig` options that Claude Code
   keeps in the system credential store and passes as `LIBRUS_USERNAME` and
-  `LIBRUS_PASSWORD`;
+  `LIBRUS_PASSWORD`. `allow_sending` is a boolean option, off by default,
+  that reaches the server as `LIBRUS_FEATURES={"send_message": true|false}`;
+  Claude Code writes a boolean as `true` or `false` inside that string;
 - `--no-python-downloads` is part of the required form, so the user needs
   Python 3.14 that uv can find (`uv python install 3.14`);
 - `--no-build` is part of it too, so every package needs a wheel for the
@@ -466,7 +468,13 @@ stored the login and password in `.credentials.json`, not `settings.json`;
 command answered `tools/list` with 33 tools. Placeholder credentials, no
 Librus call. The same install from a local checkout on 2026-12-11 copied both
 skills into the plugin cache (`skills/school-digest/SKILL.md`,
-`skills/message-teacher/SKILL.md`).
+`skills/message-teacher/SKILL.md`). Also on 2026-12-11, installs with
+`--config allow_sending=true`, `=false` and no value passed the server
+`{"send_message": true}`, `{"send_message": false}` and
+`{"send_message": false}` (a copy of the plugin whose server only recorded
+`LIBRUS_FEATURES`). The real plugin with `allow_sending=true` reported
+connected, and its `uv run` command listed 37 tools with `send_message`
+(33 with it off). Placeholder credentials, no Librus call.
 
 ## Directories
 

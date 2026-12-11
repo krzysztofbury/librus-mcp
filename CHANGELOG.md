@@ -25,6 +25,8 @@ All notable changes to this project will be documented in this file.
   summary of what is new and coming up, and `message-teacher` for the
   preview, approval and send flow. A test fails when a skill names a tool or
   field the catalog does not have.
+- The Claude plugin's **Allow sending messages** setting, off by default,
+  turns on the `send_message` feature for the plugin's login.
 
 ### Changed
 
