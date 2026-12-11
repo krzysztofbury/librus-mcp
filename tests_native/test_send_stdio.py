@@ -1,10 +1,21 @@
 """Real MCP durable claims over native SQLite/HTTP, including process restart."""
 
+from types import SimpleNamespace
+
 import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
+from mcp.types import (
+    ClientCapabilities,
+    ElicitationCapability,
+    ElicitResult,
+    FormElicitationCapability,
+    InputRequiredResult,
+    UrlElicitationCapability,
+)
 
+from librus_mcp.send_tools import ask_user_to_approve
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -266,3 +277,168 @@ PersistenceStore.send_outcome = flaky
                     "get_send_outcome", {"account_alias": "sender", "confirmation_token": token}
                 )
                 assert outcome.structured_content["data"]["phase"] == "accepted"
+
+
+async def call_answering(session, person, name, arguments):
+    """Answer each input_required round the way a 2026-07-28 client does."""
+    result = await session.call_tool(name, arguments, allow_input_required=True)
+    while isinstance(result, InputRequiredResult):
+        responses = {
+            key: await person(None, request.params)
+            for key, request in (result.input_requests or {}).items()
+        }
+        result = await session.call_tool(
+            name,
+            arguments,
+            input_responses=responses,
+            request_state=result.request_state,
+            allow_input_required=True,
+        )
+    return result
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("answer", "sends"),
+    [
+        (ElicitResult(action="accept", content={"send": True}), True),
+        (ElicitResult(action="accept", content={"send": False}), False),
+        (ElicitResult(action="decline"), False),
+        (ElicitResult(action="cancel"), False),
+    ],
+    ids=["approved", "unticked", "declined", "cancelled"],
+)
+# Why: 2025-11-25 asks mid-call; 2026-07-28 returns input_required and the client calls again.
+@pytest.mark.parametrize("handshake", ["initialize", "discover"])
+async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
+    tmp_path, answer, sends, handshake
+):
+    asked = []
+    answers = [answer]
+
+    async def person(context, params):
+        asked.append(params)
+        return answers[-1]
+
+    async with Wire().serve() as wire:
+        process = server_process(
+            wire.origin,
+            [("sender", "71", "modern")],
+            features={"send_message": True},
+            state_dir=tmp_path / "state",
+        )
+        with anyio.fail_after(45):
+            async with (
+                stdio_client(process) as streams,
+                ClientSession(*streams, elicitation_callback=person) as session,
+            ):
+                await getattr(session, handshake)()
+                message = await discover_message(session)
+                arguments = {"account_alias": "sender", "message": message}
+                preview = await session.call_tool("preview_message", arguments)
+                token = preview.structured_content["confirmation_token"]
+                unconfirmed = await session.call_tool(
+                    "send_message", arguments | {"confirmation_token": token}
+                )
+                assert closed(unconfirmed) == {"error": {"code": "INVALID_INPUT"}}
+                assert asked == []
+                result = await call_answering(
+                    session,
+                    person,
+                    "send_message",
+                    arguments | {"confirmation_token": token, "confirm": True},
+                )
+                question = asked[0]
+                assert "Fixture subject" in question.message
+                assert "Fixture plain body" in question.message
+                assert "1 recipient?" in question.message
+                if sends:
+                    assert not result.is_error
+                    assert result.structured_content["data"]["status"] == "accepted"
+                    assert len(wire.sent_payloads) == 1
+                else:
+                    assert closed(result) == {"error": {"code": "CONSENT_REQUIRED"}}
+                    assert wire.sent_payloads == []
+                    pending = await session.call_tool(
+                        "get_send_outcome",
+                        {"account_alias": "sender", "confirmation_token": token},
+                    )
+                    assert pending.structured_content["data"]["phase"] == "pending"
+                    answers.append(ElicitResult(action="accept", content={"send": True}))
+                    approved = await call_answering(
+                        session,
+                        person,
+                        "send_message",
+                        arguments | {"confirmation_token": token, "confirm": True},
+                    )
+                    assert not approved.is_error
+                    assert len(wire.sent_payloads) == 1
+
+
+FORM = ElicitationCapability(form=FormElicitationCapability())
+
+
+@pytest.mark.parametrize(
+    ("capabilities", "asks"),
+    [
+        (None, False),
+        (ClientCapabilities(), False),
+        (ClientCapabilities(elicitation=ElicitationCapability()), True),
+        (ClientCapabilities(elicitation=FORM), True),
+        (
+            ClientCapabilities(elicitation=ElicitationCapability(url=UrlElicitationCapability())),
+            False,
+        ),
+        (
+            ClientCapabilities(
+                elicitation=ElicitationCapability(
+                    form=FormElicitationCapability(), url=UrlElicitationCapability()
+                )
+            ),
+            True,
+        ),
+    ],
+    ids=["none", "no-elicitation", "bare", "form", "url-only", "form-and-url"],
+)
+def test_the_form_is_asked_exactly_when_the_client_can_show_one(capabilities, asks):
+    """A bare elicitation capability means forms; a url-only client keeps confirm=true."""
+    context = SimpleNamespace(client_capabilities=capabilities)
+    message = SimpleNamespace(recipients=("r",), subject="Subject", body="Body")
+    assert (ask_user_to_approve("sender", message, True, context) is not None) is asks
+
+
+def test_the_form_shows_what_a_terminal_would_hide():
+    """The person approves the text Librus will show, not what a terminal renders."""
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Dear" + chr(0x202E) + "teacher" + chr(0x1B) + "[2K" + chr(13) + chr(10) + "line"
+    body += chr(10) * 6 + "hidden tail"
+    subject = "Sub" + chr(0x200B) + "ject"
+    message = SimpleNamespace(recipients=("a", "b"), subject=subject, body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    escaped = "\\" + "u"
+    assert "2 recipients?" in question
+    assert f"Sub{escaped}200bject" in question
+    shown_body = f"Dear{escaped}202eteacher{escaped}001b[2K" + chr(10) + "line" + chr(10)
+    assert shown_body + "[5 blank lines]" + chr(10) + "hidden tail" in question
+    assert f"Body ({len(body)} characters)" in question
+
+
+@pytest.mark.parametrize(
+    "filler",
+    [" ", chr(9), chr(0xA0), chr(0x3164), chr(0x2800), " " + chr(0x2800), chr(0x34F), chr(0xFE0F)],
+)
+def test_lines_that_only_look_blank_are_counted_too(filler):
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Hi" + (chr(10) + filler) * 7 + chr(10) + "tail"
+    message = SimpleNamespace(recipients=("a",), subject="S", body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    assert "Hi" + chr(10) + "[7 blank lines]" + chr(10) + "tail" in question
+
+
+def test_line_and_paragraph_separators_are_shown_escaped():
+    context = SimpleNamespace(client_capabilities=ClientCapabilities(elicitation=FORM))
+    body = "Hi" + chr(0x2028) * 20 + chr(0x2029) + "tail"
+    message = SimpleNamespace(recipients=("a",), subject="S", body=body)
+    question = ask_user_to_approve("sender", message, True, context).message
+    escaped = "\\" + "u"
+    assert "Hi" + f"{escaped}2028" * 20 + f"{escaped}2029tail" in question

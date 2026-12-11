@@ -320,7 +320,10 @@ The default catalog has 33 typed tools:
   `attachments`).
 
 Enabling the `send_message` feature adds `preview_message`, `send_message`,
-`get_send_outcome` and `get_send_history`, for 37 tools. Disabling notifications
+`get_send_outcome` and `get_send_history`, for 37 tools. In a client that
+shows forms, `send_message` also asks you to confirm
+the message in a form; only a ticked "Send it" sends it. Over the self-hosted
+HTTP transport only clients on protocol 2026-07-28 get the form. Disabling notifications
 and attachments leaves 29 tools.
 
 Collections are paged with `limit` and a `cursor`; announcements,
@@ -454,7 +457,8 @@ A tool returning `CONSENT_REQUIRED` has not failed: ask the user, then call
 again with the input named in `requires` (`allow_mark_read=true` for a
 received message, which marks it read in Librus; `allow_consume_events=true`
 for new calendar events in `get_new_notifications`, which Librus reports only
-once).
+once). From `send_message` it carries no `requires`: the person declined the
+send in the confirmation form, so call again only if they ask.
 
 ### When the assistant rejects a result
 
