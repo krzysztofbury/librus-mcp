@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import tomllib
@@ -100,6 +101,9 @@ def test_plugin_lock_holds_what_its_release_qualified():
         capture_output=True,
     )
     if tagged.returncode != 0:
+        # Why: CI fetches the tag (ci.yml), so a missing tag there must fail, not skip.
+        if os.environ.get("PLUGIN_TAG_REQUIRED"):
+            pytest.fail(f"tag v{version} is not in this checkout")
         pytest.skip(f"tag v{version} is not in this checkout")
     plugin = {package["name"]: package for package in _toml(PLUGIN / "uv.lock")["package"]}
     module.check_lock(version, plugin, module.qualified_lock(version))

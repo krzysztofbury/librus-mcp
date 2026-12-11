@@ -55,8 +55,15 @@ jobs:
       - name: Strict consumer typing
         run: uv run mypy
 
+      - name: Fetch the release tag the Claude plugin pins
+        run: |
+          tag="v$(jq -r .version plugin/.claude-plugin/plugin.json)"
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+
       - name: Run tests
         run: uv run pytest -n auto -q
+        env:
+          PLUGIN_TAG_REQUIRED: "1"
 
       - name: Comment and marked-test ratchet
         run: uv run python scripts/audit_ratchet.py check
