@@ -53,7 +53,7 @@
     "allow_sending": {
       "type": "boolean",
       "title": "Allow sending messages",
-      "description": "Let Claude send Librus messages from this login. Each message needs your approval of its exact text, and a confirmation form where Claude Code shows one. Off by default.",
+      "description": "Let Claude send Librus messages from this login. Each message needs your approval of its exact text. Off by default.",
       "default": false,
       "required": false
     }
