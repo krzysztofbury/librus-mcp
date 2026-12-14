@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-14
+
+Pins `librus-python-api==1.14.2`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_grades` and `get_grades_window` no longer fail with
+  `UNSUPPORTED_CAPABILITY` once a teacher enters a predicted mid-year grade
+  in a column titled only `Przewidywana ocena śródroczna` (#189). API 1.14.2
+  takes the period from the title when it names one, also on a second title
+  line, and otherwise from the period group the column sits in.
+
 ### Changed
 
 - The Claude plugin pins 2.14.0, so plugin installs get the send confirmation
