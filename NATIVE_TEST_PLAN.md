@@ -1,5 +1,15 @@
 # Native migration verification ownership
 
+## 2.14.1 Predicted mid-year grades without a period title, API 1.14.2
+
+2.14.1 pins API 1.14.2 and fixes #189: a predicted mid-year column titled only
+`Przewidywana ocena śródroczna` (or naming its period on a second title line)
+is read, so a grade entered there no longer fails every grade read with
+`UNSUPPORTED_CAPABILITY`. The parser change and its tests are in the API
+(librus-python-api#247, `tests/test_grade_business.py`).
+`release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
+149570 bytes for 37 tools (unchanged from 2.14.0).
+
 ## 2.14.0 Send confirmation form, API 1.14.1
 
 2.14.0 keeps API 1.14.1. `send_message` asks the person to confirm each send in
