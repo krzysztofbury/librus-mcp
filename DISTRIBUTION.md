@@ -485,8 +485,8 @@ Validate refused it: local MCP servers, files outside the directory's allowed
 list (the plugin's `pyproject.toml`, `uv.lock` and `server.py`) and the
 `network` field are accepted only from Verified organizations. With that
 status, a plugin that runs a pinned package and a Python file is still held for
-a person at Anthropic to review. The owner has put the submission on hold; the
-steps below apply only if it resumes. To submit, the owner opens
+a person at Anthropic to review. The owner has put the submission on hold; these
+steps apply only if it resumes. To submit, the owner opens
 `claude.ai/directory/manage`, selects **Submit new** and **Plugin bundle**,
 enters `krzysztofbury/librus-mcp` with plugin path
 `plugin`, and runs **Validate**. `claude plugin validate ./plugin` runs the
