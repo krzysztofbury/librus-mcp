@@ -332,7 +332,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.14.0"
+version = "2.14.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "librus-python-api" },
@@ -341,14 +341,14 @@ dependencies = [
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f0/30/0fccdea11a0ae2eac4f388a75631f19632de78629ae447da687fefd90e3c/librus_mcp-2.14.0.tar.gz", hash = "sha256:d8c2f4da33ffaa58f1efafa3dbfe0e2eb227e81138e031c6687089e0e7b999e9", size = 325274, upload-time = "2026-12-11T14:55:51.144Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/37/1f/04183ce626d933f11ebfc328d998e4a856d50f56d67c4982babfaf9ada10/librus_mcp-2.14.1.tar.gz", hash = "sha256:0aeabb03818c8b20e4d6fef9d98993d8ca8a574a412d36fb153774d5fd651f1d", size = 325844, upload-time = "2026-12-15T06:30:39.772Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/bf/507222a751a2d5bfa19eb8a2be4775c631f26a4fa382eee9f4531b1ba651/librus_mcp-2.14.0-py3-none-any.whl", hash = "sha256:40dd7a742f212515c4eb55406c6fe39a66b2da8598b4255989e211d3ee6cb5bc", size = 74289, upload-time = "2026-12-11T14:55:49.868Z" },
+    { url = "https://files.pythonhosted.org/packages/24/92/9083f3267849a29dace974c4718efee61bdfe630e8fb1d9f7fc5b3f11b53/librus_mcp-2.14.1-py3-none-any.whl", hash = "sha256:113fe4967236410c29f62111bc5df85f91b92be2cb31f1b8cc8351388f5b6839", size = 74289, upload-time = "2026-12-15T06:30:38.629Z" },
 ]
 
 [[package]]
 name = "librus-mcp-plugin"
-version = "2.14.0"
+version = "2.14.1"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohappyeyeballs" },
@@ -413,8 +413,8 @@ requires-dist = [
     { name = "idna", specifier = "==3.19" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "jsonschema-specifications", specifier = "==2025.9.1" },
-    { name = "librus-mcp", specifier = "==2.14.0" },
-    { name = "librus-python-api", specifier = "==1.14.1" },
+    { name = "librus-mcp", specifier = "==2.14.1" },
+    { name = "librus-python-api", specifier = "==1.14.2" },
     { name = "lxml", specifier = "==6.2.1" },
     { name = "mcp", specifier = "==2.3.0" },
     { name = "mcp-types", specifier = "==2.3.0" },
@@ -441,7 +441,7 @@ requires-dist = [
 
 [[package]]
 name = "librus-python-api"
-version = "1.14.1"
+version = "1.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -451,9 +451,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/3c/cdc1918d692926fc6c1894499110a1c7c1341f2cb3b073441ecf33da6095/librus_python_api-1.14.1.tar.gz", hash = "sha256:2270f249081d43c7a329d4c0141bcd416a6f63fe3a739cd5a2467f26f4db5b76", size = 377768, upload-time = "2026-12-07T19:27:10.932Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/b1/df604d38e0115324ef90fbe9e1b4517cf2f3df4cd3e40110137314aa9289/librus_python_api-1.14.2.tar.gz", hash = "sha256:7d3dbe8990ea47e846fd2d5c23235afe64680f7f83ef49fcfcc063d97849b408", size = 379232, upload-time = "2026-12-14T21:24:54.209Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/21/405aff6080c1daf95d24cd529ba98922c943c2300465e29186a59affe567/librus_python_api-1.14.1-py3-none-any.whl", hash = "sha256:db0f969912f7217c8fa6509629294d63a597db17599ab572047f289a29c39ca2", size = 198667, upload-time = "2026-12-07T19:27:09.473Z" },
+    { url = "https://files.pythonhosted.org/packages/de/27/b62183df4e72bb5aec3b70643def0ff2f56a1516a1309d6a11fd42358cf0/librus_python_api-1.14.2-py3-none-any.whl", hash = "sha256:a63f1fb3ed702b1eace4f23a994d9d943edba2a5b97cdd9c72119165e2ebb05d", size = 198892, upload-time = "2026-12-14T21:24:52.778Z" },
 ]
 
 [[package]]

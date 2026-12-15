@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.14.1, so plugin installs get the predicted
+  mid-year grade fix (#189).
+
 ## [2.14.1] - 2026-12-14
 
 Pins `librus-python-api==1.14.2`. The tool catalog is unchanged.
