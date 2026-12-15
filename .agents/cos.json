@@ -2,5 +2,6 @@
   "board": {"owner": "krzysztofbury", "number": 3},
   "repos": ["krzysztofbury/librus-mcp", "krzysztofbury/librus-python-api"],
   "runner": "~/.local/bin/agent-run",
-  "max_parallel": 2
+  "max_parallel": 2,
+  "bombadil_channel": "librus-cos"
 }
