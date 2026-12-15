@@ -56,10 +56,10 @@ When a release of both is needed, publish that library first, then pin it here.
    these records: it ships nothing and costs another CI cycle.
 7. Once the release is on PyPI, re-pin the Claude plugin:
    `uv run python scripts/build_plugin.py X.Y.Z`, which reads the closure
-   from the tag's `uv.lock`, then merge it in a pull request. Anthropic's
-   directory follows `main` and scans the new commit; a person at Anthropic
-   may hold it for review, and the owner publishes the passing version in the
-   developer portal.
+   from the tag's `uv.lock`, then merge it in a pull request. Plugin
+   installs from the marketplace follow `main`. The plugin is not listed in
+   Anthropic's directory and its submission is on hold (see "The Claude
+   plugin"), so a release has no developer portal step.
 
 ## How a release publishes them
 
