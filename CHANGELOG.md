@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.2] - 2026-12-15
+
+Pins `librus-python-api==1.14.3`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_grades`, `get_grades_window` and `get_final_grades` no longer fail
+  with `PARSE` when the school has an ordinary subject named `Zachowanie`
+  as well as the behaviour row (#187). API 1.14.3 reads the two rows as one
+  behaviour subject and counts each entry once; any other subject that
+  appears twice still fails.
+
 ### Changed
 
 - The Claude plugin pins 2.14.1, so plugin installs get the predicted

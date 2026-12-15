@@ -1,5 +1,16 @@
 # Native migration verification ownership
 
+## 2.14.2 A school subject named Zachowanie, API 1.14.3
+
+2.14.2 pins API 1.14.3 and fixes #187: a grades page with an ordinary subject
+named `Zachowanie` as well as the behaviour row no longer fails
+`get_grades`, `get_grades_window` and `get_final_grades` with `PARSE`. The
+API reads the two rows as one behaviour subject and counts each entry once;
+any other repeated subject still fails. The parser change and its tests are in
+the API (librus-python-api#252, `tests/test_grade_records.py`).
+`release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
+149570 bytes for 37 tools (unchanged from 2.14.1).
+
 ## 2.14.1 Predicted mid-year grades without a period title, API 1.14.2
 
 2.14.1 pins API 1.14.2 and fixes #189: a predicted mid-year column titled only
