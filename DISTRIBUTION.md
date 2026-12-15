@@ -56,10 +56,10 @@ When a release of both is needed, publish that library first, then pin it here.
    these records: it ships nothing and costs another CI cycle.
 7. Once the release is on PyPI, re-pin the Claude plugin:
    `uv run python scripts/build_plugin.py X.Y.Z`, which reads the closure
-   from the tag's `uv.lock`, then merge it in a pull request. Anthropic's
-   directory follows `main` and scans the new commit; a person at Anthropic
-   may hold it for review, and the owner publishes the passing version in the
-   developer portal.
+   from the tag's `uv.lock`, then merge it in a pull request. Plugin
+   installs from the marketplace follow `main`. The plugin is not listed in
+   Anthropic's directory and its submission is on hold (see "The Claude
+   plugin"), so a release has no developer portal step.
 
 ## How a release publishes them
 
@@ -442,8 +442,8 @@ Not verified yet, needing a manual check:
   whether its uv runtime downloads Python 3.14;
 - Hermes Agent and other HTTP clients against the stateless, JSON-response
   transport; the MCP Python SDK client is tested;
-- the Claude plugin on macOS and Windows, its install from GitHub rather than a
-  local checkout, and the developer portal's Validate and first review.
+- the Claude plugin on macOS and Windows, and its install from GitHub rather
+  than a local checkout.
 
 ## The Claude plugin
 
@@ -485,8 +485,10 @@ Validate refused it: local MCP servers, files outside the directory's allowed
 list (the plugin's `pyproject.toml`, `uv.lock` and `server.py`) and the
 `network` field are accepted only from Verified organizations. With that
 status, a plugin that runs a pinned package and a Python file is still held for
-a person at Anthropic to review. To submit then, the owner opens `claude.ai/directory/manage`, selects **Submit new**
-and **Plugin bundle**, enters `krzysztofbury/librus-mcp` with plugin path
+a person at Anthropic to review. The owner has put the submission on hold; these
+steps apply only if it resumes. To submit, the owner opens
+`claude.ai/directory/manage`, selects **Submit new** and **Plugin bundle**,
+enters `krzysztofbury/librus-mcp` with plugin path
 `plugin`, and runs **Validate**. `claude plugin validate ./plugin` runs the
 local subset of those checks.
 
