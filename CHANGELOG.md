@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.14.2, so plugin installs get the fix for a school
+  subject named `Zachowanie` (#187).
+
 ## [2.14.2] - 2026-12-15
 
 Pins `librus-python-api==1.14.3`. The tool catalog is unchanged.

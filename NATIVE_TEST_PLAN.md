@@ -11,6 +11,18 @@ the API (librus-python-api#252, `tests/test_grade_records.py`).
 `release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
 149570 bytes for 37 tools (unchanged from 2.14.1).
 
+## 2.14.2 release live check
+
+Authorized by the owner's release request, on the tagged commit (v2.14.2,
+API 1.14.3) on 2026-12-15, `qualify_native.py --live` on the four owner
+logins: academic 64 passed, 4 `VIEW_DISABLED`, 4 without a reference;
+communication 23 passed, 1 without a sent reference, 4 expected unsupported;
+homework_history 10 passed, 2 without a reference; v21 91 passed, 2 expected
+unsupported. `get_grades`, `get_grades_window`, `get_final_grades` and
+`get_grade_detail` returned data on every login, with the same `get_grades`
+and `get_final_grades` item counts as 2.14.1. Post-publication checks are in
+DISTRIBUTION.md.
+
 ## 2.14.1 Predicted mid-year grades without a period title, API 1.14.2
 
 2.14.1 pins API 1.14.2 and fixes #189: a predicted mid-year column titled only
