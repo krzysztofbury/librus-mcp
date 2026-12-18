@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.3] - 2026-12-18
+
+Pins `librus-python-api==1.14.4`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_grades` and `get_grades_window` no longer fail with `PARSE` when the
+  behaviour row's period cell also spans that period's predicted mid-year
+  column `Przewidywana ocena śródroczna` (#197). API 1.14.4 skips that column
+  for the behaviour row, which holds no predicted value there; a predicted
+  behaviour grade in its own cell is still read, and any other overlap still
+  fails.
+
 ### Changed
 
 - The Claude plugin pins 2.14.2, so plugin installs get the fix for a school

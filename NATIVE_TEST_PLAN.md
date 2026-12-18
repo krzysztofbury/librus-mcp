@@ -1,5 +1,17 @@
 # Native migration verification ownership
 
+## 2.14.3 Behaviour row over a predicted column, API 1.14.4
+
+2.14.3 pins API 1.14.4 and fixes #197: a behaviour row whose period cell also
+spans that period's predicted mid-year column no longer fails `get_grades`
+and `get_grades_window` with `PARSE`. The API skips that column for the
+behaviour row, which holds no predicted value there; a predicted behaviour
+grade in its own cell is still read and any other overlap still fails. The
+parser change and its tests are in the API (librus-python-api#255,
+`tests/test_grade_behaviour_predicted.py`).
+`release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
+149570 bytes for 37 tools (unchanged from 2.14.2).
+
 ## 2.14.2 A school subject named Zachowanie, API 1.14.3
 
 2.14.2 pins API 1.14.3 and fixes #187: a grades page with an ordinary subject
