@@ -688,7 +688,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.14.2"
+version = "2.14.3"
 source = { editable = "." }
 dependencies = [
     { name = "librus-python-api" },
@@ -715,7 +715,7 @@ mutation = [
 
 [package.metadata]
 requires-dist = [
-    { name = "librus-python-api", specifier = "==1.14.3" },
+    { name = "librus-python-api", specifier = "==1.14.4" },
     { name = "mcp", specifier = ">=2.2.0,<3" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=312" },
@@ -737,7 +737,7 @@ mutation = [{ name = "mutmut", marker = "sys_platform != 'win32'", specifier = "
 
 [[package]]
 name = "librus-python-api"
-version = "1.14.3"
+version = "1.14.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -747,9 +747,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/fb/6e0554abc70eb93a37e94c5ff125a674b17f2dd1e466786aee5a50025504/librus_python_api-1.14.3.tar.gz", hash = "sha256:793ab2a8379b9f2567f59d530f3d88c48b9d5ad5850131e0f00477cbe2d4a4da", size = 380186, upload-time = "2026-12-15T09:18:56.344Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/52/a6e4af454b2ecafe10ee1fb43f41cf9142ba9829b15de498102cb918182b/librus_python_api-1.14.4.tar.gz", hash = "sha256:0af598145fcd0d9e36951c8b6df3deafd8c6bb8ae06cdc8e6439d586281e931a", size = 380421, upload-time = "2026-12-18T22:00:25.756Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/77/35b7e26969aa78f69551762d2982c92c98be7179430023962da285e04fec/librus_python_api-1.14.3-py3-none-any.whl", hash = "sha256:47eef25035e49634b9594972eaa0dd341c4b5a4f9c1ecd9f63eb502ef9f31ffa", size = 199593, upload-time = "2026-12-15T09:18:54.965Z" },
+    { url = "https://files.pythonhosted.org/packages/57/6b/1cab4167ab233b1571ade66d27187e8107ccde46bdc31df9641261d406f2/librus_python_api-1.14.4-py3-none-any.whl", hash = "sha256:f99dafdd590a8ad511bd638c1467c235d4e360a77a09b1363243f489f48286bd", size = 199672, upload-time = "2026-12-18T22:00:24.461Z" },
 ]
 
 [[package]]
