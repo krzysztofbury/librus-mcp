@@ -72,7 +72,9 @@ project rules. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs.
 Queued work runs through the role skills on the project board named in
 `.agents/cos.json`, which covers this repository and `librus-python-api`. The
 approver escalates by `.agents/escalation.md`; retro appends to
-`.agents/retro.jsonl` and proposes rule changes as pull requests.
+`.agents/retro.jsonl` and proposes rule changes as pull requests. Issue numbers
+overlap between the two repositories: when a number comes without a
+repository, check both and take the one with new activity, or ask.
 
 ## What is not evidence
 
