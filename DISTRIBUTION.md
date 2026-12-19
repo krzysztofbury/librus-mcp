@@ -269,6 +269,13 @@ archive) on all four, and `get_justifications` `UNSUPPORTED_CAPABILITY` on the
 two student logins, all reported as unavailable; 82 operation lines with
 `status=200`. The image was not run locally; CI ran it over stdio and HTTP.
 
+After the 2.14.3 and 2.14.4 publications on 2026-12-18 and 2026-12-19, on
+Linux: each release run passed its verify, PyPI, image and MCP Registry jobs,
+and `uvx --refresh --python 3.14 librus-mcp==VERSION --version` installed and
+reported each version. The downloaded bundle, the pulled image and
+`check-tools` were not run for these two releases; the native live
+qualification of each is in NATIVE_TEST_PLAN.md.
+
 After the 2.14.2 publication on 2026-12-15, on Linux: the wheel and sdist match
 `SHA256SUMS` and PyPI's digests, and the downloaded `librus-mcp-2.14.2.mcpb`
 has the SHA-256 the MCP Registry lists for it; `verify_mcpb` on it passed

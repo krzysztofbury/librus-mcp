@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.14.4, so plugin installs get the grade fix for a
+  behaviour row over a predicted column (#197) and the recipient type fix
+  (librus-python-api#257).
+
 ## [2.14.4] - 2026-12-19
 
 Pins `librus-python-api==1.14.5`. The tool catalog is unchanged.
