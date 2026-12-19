@@ -10,6 +10,16 @@ the API (librus-python-api#258, `tests/test_modern_messages.py`).
 `release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
 149570 bytes for 37 tools (unchanged from 2.14.3).
 
+## 2.14.4 release live check
+
+Authorized by the owner's release request, on the tagged commit (v2.14.4,
+API 1.14.5) on 2026-12-19, `qualify_native.py --live` on the four owner
+logins: academic 62 passed, 4 `VIEW_DISABLED`, 6 without a reference;
+communication 23 passed, 1 without a sent reference, 4 expected unsupported
+(`get_recipient_types` passed on every login again); homework_history 10
+passed, 2 without a reference; v21 91 passed, 2 expected unsupported.
+Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.14.3 release live check
 
 Deferred by the owner during a Librus technical break on 2026-12-18 (the first
