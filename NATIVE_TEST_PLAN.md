@@ -1,5 +1,27 @@
 # Native migration verification ownership
 
+## 2.14.4 Recipient types with an underscore, API 1.14.5
+
+2.14.4 pins API 1.14.5: `get_recipient_types` on the modern mailbox no longer
+fails with `PARSE` since Librus began listing recipient type ids with an
+underscore (`specialistRegister_1`, librus-python-api#257). Such a type is
+listed with `lookup_supported` false. The parser change and its tests are in
+the API (librus-python-api#258, `tests/test_modern_messages.py`).
+`release_verification/measure_tools.py`: 136166 bytes for 33 default tools and
+149570 bytes for 37 tools (unchanged from 2.14.3).
+
+## 2.14.3 release live check
+
+Deferred by the owner during a Librus technical break on 2026-12-18 (the first
+login answered `ACCESS_DENIED`) and run on the published tag (v2.14.3, API
+1.14.4) on 2026-12-19, `qualify_native.py --live` on the four owner logins:
+academic 62 passed, 4 `VIEW_DISABLED`, 6 without a reference; homework_history
+10 passed, 2 without a reference; v21 91 passed, 2 expected unsupported;
+communication 15 passed, with `get_recipient_types` `PARSE` on all four
+logins (the Librus change fixed in 2.14.4) and `get_recipients` therefore not
+exercised. `get_grades`, `get_grades_window` and `get_final_grades` passed on
+every login.
+
 ## 2.14.3 Behaviour row over a predicted column, API 1.14.4
 
 2.14.3 pins API 1.14.4 and fixes #197: a behaviour row whose period cell also
