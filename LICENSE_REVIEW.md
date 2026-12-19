@@ -1,7 +1,7 @@
 # Native 2.0 license and provenance review
 
 First reviewed on 2026-10-05; the notes below date each later pin. Scope: the
-`2.14.3` native wheel and sdist, not a retroactive license change to any published
+`2.14.4` native wheel and sdist, not a retroactive license change to any published
 artifact. The owner requested MIT for their new 2.0 work. This is an engineering
 inventory, not legal advice or a claim that every dependency is itself MIT.
 
@@ -52,7 +52,7 @@ the MCP wheel or sdist.
 | idna | 3.19 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| librus-python-api | 1.14.4 | MIT |
+| librus-python-api | 1.14.5 | MIT |
 | lxml | 6.2.1 | BSD-3-Clause with additional terms below |
 | mcp | 2.3.0 | MIT |
 | mcp-types | 2.3.0 | MIT |
@@ -119,9 +119,11 @@ moving `lxml` to `6.2.1` and `uvicorn` to `0.55.0`), 1.14.2 (read from
 PyPI after publication on 2026-12-14; a grade parser fix with the same MIT
 license and the same declared dependencies as 1.14.1), 1.14.3 (read from
 PyPI after publication on 2026-12-15; a grade parser fix with the same MIT
-license and the same declared dependencies as 1.14.2) and 1.14.4 (read from
+license and the same declared dependencies as 1.14.2), 1.14.4 (read from
 PyPI after publication on 2026-12-18; a grade parser fix with the same MIT
-license and the same declared dependencies as 1.14.3). The
+license and the same declared dependencies as 1.14.3) and 1.14.5 (read from
+PyPI after publication on 2026-12-19; a message parser fix with the same MIT
+license and the same declared dependencies as 1.14.4). The
 2.5.0 `check-tools` command imports jsonschema, already in the runtime
 closure through mcp.
 2.3.0 declares uvicorn (BSD-3-Clause, already in the runtime closure through

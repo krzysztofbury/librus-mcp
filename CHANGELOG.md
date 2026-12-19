@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.14.4] - 2026-12-19
+
+Pins `librus-python-api==1.14.5`. The tool catalog is unchanged.
+
+### Fixed
+
+- `get_recipient_types` no longer fails with `PARSE` on the modern mailbox
+  since Librus began listing recipient types whose id contains an underscore,
+  such as `specialistRegister_1` (librus-python-api#257). Such a type is
+  listed with `lookup_supported` false; `get_recipients` refuses it with
+  `UNSUPPORTED_CAPABILITY`.
+
 ## [2.14.3] - 2026-12-18
 
 Pins `librus-python-api==1.14.4`. The tool catalog is unchanged.
