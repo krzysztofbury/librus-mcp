@@ -9,6 +9,10 @@ All notable changes to this project will be documented in this file.
 - The Claude plugin pins 2.14.4, so plugin installs get the grade fix for a
   behaviour row over a predicted column (#197) and the recipient type fix
   (librus-python-api#257).
+- Lower the uv floor (`required-version`) from 0.13.12 to 0.13.7, the version
+  Dependabot ships, so its weekly Python updates run again (#202). CI, the
+  publish workflow and the image build stay on 0.13.12, and a test fails when
+  one of them drifts or falls below the floor.
 
 ## [2.14.4] - 2026-12-19
 

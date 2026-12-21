@@ -14,9 +14,12 @@ Thank you for your interest in contributing! This document provides guidelines t
     The minimum uv version lives in one place, `required-version` under
     `[tool.uv]` in `pyproject.toml`, so older uv versions are rejected while
     newer uv releases (including external builders such as Glama) still work.
-    Every `setup-uv` step and the Dockerfile's uv image pin that exact floor
-    version, and `tests_native/test_uv_version.py` fails when one of them
-    drifts.
+    Dependabot runs its own uv and cannot update packages when the floor is
+    above it, so before raising the floor check the uv version in
+    [Dependabot's image](https://github.com/dependabot/dependabot-core/blob/main/uv/Dockerfile).
+    Every `setup-uv` step and the Dockerfile's uv image pin one exact version,
+    which may be newer than the floor; `tests_native/test_uv_version.py` fails
+    when one of them drifts or falls below the floor.
 3. Create a branch for your change:
     ```bash
     git checkout -b your-branch-name
