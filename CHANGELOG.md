@@ -12,7 +12,8 @@ All notable changes to this project will be documented in this file.
 - Lower the uv floor (`required-version`) from 0.13.12 to 0.13.7, the version
   Dependabot ships, so its weekly Python updates run again (#202). CI, the
   publish workflow and the image build stay on 0.13.12, and a test fails when
-  one of them drifts or falls below the floor.
+  one of them drifts or falls below the floor, or when the floor passes the uv
+  Dependabot ships.
 
 ## [2.14.4] - 2026-12-19
 

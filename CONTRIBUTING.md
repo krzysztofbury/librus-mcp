@@ -15,8 +15,10 @@ Thank you for your interest in contributing! This document provides guidelines t
     `[tool.uv]` in `pyproject.toml`, so older uv versions are rejected while
     newer uv releases (including external builders such as Glama) still work.
     Dependabot runs its own uv and cannot update packages when the floor is
-    above it, so before raising the floor check the uv version in
-    [Dependabot's image](https://github.com/dependabot/dependabot-core/blob/main/uv/Dockerfile).
+    above it, so `tests_native/test_uv_version.py` fails on such a floor. To
+    raise it, check the uv version in
+    [Dependabot's image](https://github.com/dependabot/dependabot-core/blob/main/uv/Dockerfile)
+    and set `DEPENDABOT_UV` in that test to it.
     Every `setup-uv` step and the Dockerfile's uv image pin one exact version,
     which may be newer than the floor; `tests_native/test_uv_version.py` fails
     when one of them drifts or falls below the floor.

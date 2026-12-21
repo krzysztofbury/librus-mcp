@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "pyproject.toml"
 WORKFLOWS = ROOT / ".github/workflows"
 DOCKERFILE = ROOT / "Dockerfile"
+# Why: Dependabot locks with its own uv and refuses a floor above it; raise this with its image only.
+DEPENDABOT_UV = "0.13.7"
 
 
 @pytest.fixture
@@ -43,7 +45,8 @@ def setup_uv_versions():
                     yield f"{path.name}:{job_name}:{step.get('name', '')}", version
 
 
-def test_every_workflow_installs_the_uv_the_image_builds_with(uv_floor):
+@pytest.mark.usefixtures("uv_floor")
+def test_every_workflow_installs_the_uv_the_image_builds_with():
     installs = dict(setup_uv_versions())
     assert installs, "no astral-sh/setup-uv step found"
     assert {step: version for step, version in installs.items() if version != image_uv()} == {}
@@ -51,3 +54,7 @@ def test_every_workflow_installs_the_uv_the_image_builds_with(uv_floor):
 
 def test_the_pinned_uv_meets_the_required_floor(uv_floor):
     assert parse(image_uv()) >= uv_floor
+
+
+def test_the_floor_admits_the_uv_dependabot_runs(uv_floor):
+    assert uv_floor <= parse(DEPENDABOT_UV)
