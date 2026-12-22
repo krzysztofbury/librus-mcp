@@ -28,7 +28,7 @@ def verify_sdist(repository: Path, archive: Path, output: Path) -> None:
                 continue
             if not member.isfile() or member.size > 512 * 1024:
                 raise VerificationError("source distribution contains an unsafe member")
-            if "legacy_reference" in relative.parts or relative.parts[0] in {"tests", "mutation"}:
+            if "legacy_reference" in relative.parts or relative.parts[0] == "tests":
                 raise VerificationError("source distribution contains historical material")
             if relative.parts[0] == "src" and relative.parts[1] != "librus_mcp":
                 raise VerificationError("source distribution contains the old source namespace")

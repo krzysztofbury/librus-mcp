@@ -57,6 +57,6 @@ When review passed, CI is green and nothing above applies:
   `release_verification/measure_tools.py`.
 - `librus-mcp doctor`, `inspect-page` and other offline CLI fixes
   (`src/librus_mcp/cli.py`, `src/librus_mcp/doctor.py`) with tests.
-- Tests with synthetic fixtures (`tests_native/**`), mutation config, and
-  docs other than the ones listed above (`README.md` setup steps are a
-  contract: escalate when they change).
+- Tests with synthetic fixtures (`tests_native/**`) and docs other than the
+  ones listed above (`README.md` setup steps are a contract: escalate when
+  they change).

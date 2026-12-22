@@ -25,10 +25,6 @@ htmlcov/
 .pytest_cache/
 coverage.xml
 cosmic-ray*.sqlite
-mutants/
-.mutmut-cache
-mutation/latest.json
-.mutation-pytest/
 
 # mypy / Pyre type checkers
 .mypy_cache/

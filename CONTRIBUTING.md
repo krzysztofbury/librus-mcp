@@ -87,15 +87,6 @@ The `--phase v21` profile covers new 2.1 summary/history/discovery operations an
 bounded continuation, with optional stores and body opens disabled. See
 [verification ownership](NATIVE_TEST_PLAN.md) for budgets and reporting limits.
 
-### Mutation Testing
-
-The native campaign uses the optional locked mutmut 3 group and exercises
-MCP-owned safety boundaries through real stdio children. Run instructions,
-instrumentation proof, exact scope and reviewed survivors are in
-[MUTATION_TESTING.md](MUTATION_TESTING.md). Do not run mutmut directly in the
-checkout; the script owns disposable copies and cleanup. No mutation-score
-target is a release gate.
-
 ## Submitting Changes
 
 1. Commit your changes with a clear, descriptive message

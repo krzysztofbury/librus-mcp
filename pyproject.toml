@@ -43,7 +43,7 @@ build-backend = "hatchling.build"
 packages = ["src/librus_mcp"]
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src/librus_mcp", "tests_native", "release_verification", "scripts/qualify_native.py", "pyproject.toml", "uv.lock", "README.md", "server.json", "Dockerfile", "PRIVACY.md", "DISTRIBUTION.md", "CHANGELOG.md", "LICENSE", "LICENSE_REVIEW.md", "MIGRATION_2_0.md", "NATIVE_TEST_PLAN.md", "MUTATION_TESTING.md", "SPEC.md", "MCP_CONTRACT.md"]
+only-include = ["src/librus_mcp", "tests_native", "release_verification", "scripts/qualify_native.py", "pyproject.toml", "uv.lock", "README.md", "server.json", "Dockerfile", "PRIVACY.md", "DISTRIBUTION.md", "CHANGELOG.md", "LICENSE", "LICENSE_REVIEW.md", "MIGRATION_2_0.md", "NATIVE_TEST_PLAN.md", "SPEC.md", "MCP_CONTRACT.md"]
 
 [dependency-groups]
 dev = [
@@ -55,11 +55,6 @@ dev = [
     "mypy>=1.19,<3",
     "pytest-timeout>=2.3",
     "pytest-xdist>=3.6",
-]
-mutation = [
-    # mutmut's fork-based runner is POSIX-only; normal platform CI stays offline
-    # and installs the dev group without mutation tooling.
-    "mutmut==3.10.0; sys_platform != 'win32'",
 ]
 
 [tool.uv]
@@ -118,16 +113,6 @@ markers = ["to_delete(issue): marked by a test audit for replacement; see the is
 # A hung test fails with its id after two minutes instead of holding a CI job
 # until the job timeout; the slowest test takes about five seconds.
 timeout = 120
-
-[tool.mutmut]
-source_paths = ["src/librus_mcp"]
-only_mutate = ["src/librus_mcp/presentation.py", "src/librus_mcp/message_tools.py"]
-also_copy = ["tests_native"]
-pytest_add_cli_args_test_selection = ["tests_native/test_read_boundaries.py", "tests_native/test_message_stdio.py"]
-pytest_add_cli_args = ["--basetemp=.mutation-pytest"]
-timeout_multiplier = 3.0
-timeout_constant = 5.0
-use_git_change_detection = false
 
 [tool.mypy]
 python_version = "3.14"
