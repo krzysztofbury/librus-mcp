@@ -12,7 +12,6 @@ inventory, not legal advice or a claim that every dependency is itself MIT.
 | `src/librus_mcp/*.py`, `py.typed` | New consumer implementation on the native migration branch. Public API contracts supply types and behavior; no apix code, parser, fixture, private codec or SQL was transferred. MIT. |
 | `tests_native/*.py` | Independently authored synthetic loopback HTTP/HTML/JSON and MCP/CLI tests. No captures or test files copied from another client or the API repository. MIT. |
 | `scripts/qualify_native.py` | New explicit bounded qualifier. No credentials or account data included. MIT. |
-| `scripts/run_mutations.py`, `mutation/native-baseline.json` | New checkout-only mutation runner and synthetic generated evidence, with reviewed diffs. No third-party implementation copied. MIT; excluded from wheel/sdist. Test-only mutmut integration is part of `tests_native/`, never packaged in the wheel. |
 | `release_verification/` | Project-owned packaging/release helpers, updated for the native namespace and installed acceptance. Git author/contributor review identified only the project owner. Relicensed with the owner's authorization, not on authorship evidence alone. MIT. |
 | Root documentation, configuration, workflow files | Project-owned documentation and configuration, including rewritten current README/SPEC/contracts. Historical changelog statements remain historical. Standard license text and public dependency/action references retain their meaning. MIT unless explicitly scoped otherwise. |
 | `legacy_reference/` | Original 1.x source, tests, fixtures, docs, example and mutation configuration preserved under the original GPL-3.0-only license. Excluded from every 2.0 build inventory. No relicensing or runtime fallback. |
@@ -155,6 +154,10 @@ ordinary separate dependency installation, not an all-MIT standalone bundle.
 
 ## Optional mutation tooling, 2026-10-06
 
+Removed on 2026-12-22 (#205): the `mutation` group, the campaign with its guide and
+report, the report's secret scanner entries and the distributions only mutmut needed
+are no longer in the repository or the lock. The record below is history.
+
 The optional POSIX `mutation` group adds separate development distributions,
 not runtime dependencies or vendored source. Installed metadata/license files
 were reviewed for the newly locked packages:
@@ -189,7 +192,7 @@ No broad new secret filter was added. Historical reference contents remain intac
 
 - The wheel includes only `librus_mcp` and distribution metadata/license.
 - The sdist uses an explicit allowlist, excluding `legacy_reference`, legacy
-  tooling, captures, credentials and generated mutation/build data.
+  tooling, captures, credentials and generated build data.
 - The installed verifier checks native entry/identity, apix absence and typed
   feature catalogs. Artifact license/inventory checks reject an accidentally
   retained GPL license or historical source in the native distribution.

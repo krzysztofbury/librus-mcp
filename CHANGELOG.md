@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- The optional mutation campaign and mutmut (#205): `scripts/run_mutations.py`,
+  its test support, `MUTATION_TESTING.md`, the retained report and the `mutation`
+  dependency group. The campaign no longer ran with the locked mutmut, CI never
+  ran it and no release step needed it. The ordinary tests and the installed
+  package are unchanged; the source distribution no longer carries the document.
+
 ### Changed
 
 - The Claude plugin pins 2.14.4, so plugin installs get the grade fix for a
