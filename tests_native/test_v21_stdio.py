@@ -208,6 +208,39 @@ async def test_behaviour_points_sit_beside_grades_without_changing_them():
 
 
 @pytest.mark.asyncio
+async def test_behaviour_entries_without_a_tally_are_read_with_a_null_tally():
+    entries = [
+        _behaviour_entry(5, "11", "2026-09-21"),
+        _behaviour_entry(-3, "12", "2026-09-25"),
+    ]
+    async with Wire().serve() as wire:
+        wire.behaviour_points = True
+        wire.behaviour_tally = False
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                without_tally = {"semester": 1, "tally": None, "entries": entries}
+                for tool, expected in (
+                    (
+                        "get_grades",
+                        [without_tally, {"semester": 2, "tally": -7, "entries": []}],
+                    ),
+                    ("get_grades_window", [without_tally]),
+                ):
+                    result = await session.call_tool(tool, {"account_alias": "first"})
+                    assert not result.is_error, (tool, closed(result))
+                    await assert_matches_published_schema(session, tool, result)
+                    assert result.structured_content["behaviour_points"] == expected
+                    assert [item["raw"] for item in result.structured_content["items"]] == [
+                        "4+",
+                        "3",
+                    ]
+
+
+@pytest.mark.asyncio
 async def test_a_long_behaviour_list_continues_on_later_pages_instead_of_failing():
     # Why: 500 multi-line remarks fit the API's 256 KiB page, yet escaped pass 512 KiB.
     remark = "Fixture remark" + "\nok" * 62
