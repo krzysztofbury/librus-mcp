@@ -1,5 +1,17 @@
 # Native migration verification ownership
 
+## 2.15.0 Behaviour points without a tally, API 1.15.0
+
+2.15.0 pins API 1.15.0: a `Zachowanie` row that shows behaviour-point entries
+and no tally no longer fails `get_grades` and `get_grades_window` with `PARSE`;
+`tally` is null there. The parser change and its tests are in the API
+(librus-python-api#269). `tests_native/test_v21_stdio.py` reads such a page
+over stdio with both tools and checks each result against the published
+schema, and `test_catalog_schema.py` checks the schema itself.
+`release_verification/measure_tools.py`: 136272 bytes for 33 default tools and
+149676 bytes for 37 tools (each 106 bytes more than 2.14.4, for the nullable
+`tally` and its description).
+
 ## 2.14.4 Recipient types with an underscore, API 1.14.5
 
 2.14.4 pins API 1.14.5: `get_recipient_types` on the modern mailbox no longer

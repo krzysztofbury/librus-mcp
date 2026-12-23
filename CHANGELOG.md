@@ -4,12 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-23
+
+Pins `librus-python-api==1.15.0`. `tally` in `behaviour_points` may now be null
+in the output schema of `get_grades` and `get_grades_window`; reconnect the
+assistant to refresh its tool catalog.
+
+Thank you, @lukasz-wronski, for the report and the fix, here (#210) and in the
+API (librus-python-api#266).
+
 ### Fixed
 
-- `get_grades` and `get_grades_window` accept behaviour points without a tally:
-  `tally` in `behaviour_points` is null when the `Zachowanie` row shows point
-  entries and no number of its own. Such a page still fails with `PARSE` until
-  the pinned API reads it.
+- `get_grades` and `get_grades_window` no longer fail with `PARSE` when the
+  `Zachowanie` row shows behaviour-point entries and no number of its own
+  (#210, librus-python-api#266). The entries are returned in
+  `behaviour_points` with a null `tally`; do not read null as 0. Results with
+  a tally are unchanged.
 
 ### Removed
 
@@ -21,6 +31,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Update locked `uvicorn` to `0.57.0` (#204). It serves the self-hosted HTTP
+  transport; the container image and the bundle install this version. The same
+  update moves the development tools `ruff` to `0.17.7` and `pytest-xdist` to
+  `3.9.0`.
 - CI runs `Installed wheel (macos-latest)` on pull requests only (#207). A push
   to `main` starts no macOS job, so a shortage of GitHub's macOS runners no
   longer turns `main` red; every other job still runs on both events.

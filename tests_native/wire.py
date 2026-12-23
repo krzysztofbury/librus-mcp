@@ -56,6 +56,7 @@ class Wire:
         self.corrections = False
         self.formative_text = "Fixture formative assessment"
         self.behaviour_points = False
+        self.behaviour_tally = True
         self.behaviour_extra: tuple[tuple[str, str, str, str], ...] = ()
         self.long_comment = False
         self.descriptive_boxes = False
@@ -369,7 +370,8 @@ class Wire:
             if self.points:
                 body = body.replace("</body>", point_table() + "</body>")
             if self.behaviour_points:
-                body = body.replace("</tbody>", behaviour_row(self.behaviour_extra) + "</tbody>", 1)
+                row = behaviour_row(self.behaviour_extra, tally=self.behaviour_tally)
+                body = body.replace("</tbody>", row + "</tbody>", 1)
             if self.descriptive_boxes:
                 comment = (
                     "Fixture remark that Librus cuts…" if self.long_comment else "Fixture remark"

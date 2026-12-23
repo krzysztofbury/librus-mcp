@@ -144,14 +144,14 @@ def descriptive_box_table(comment="Fixture remark"):
     )
 
 
-def behaviour_row(extra=()):
+def behaviour_row(extra=(), tally=True):
     """The Zachowanie row: tally 50 with two entries, then -7 alone, per period.
 
     `extra` holds (points, detail, day, comment) entries that follow the two in
-    the first period.
+    the first period. Without `tally` the first period shows its entries alone.
     """
     first = (
-        '<span class="tooltip" title="Fixture points">50</span>'
+        ('<span class="tooltip" title="Fixture points">50</span>' if tally else "")
         + behaviour_points_box("+5", "11", "2026-09-21")
         + behaviour_points_box("-3", "12", "2026-09-25")
         + "".join(behaviour_points_box(*entry) for entry in extra)
