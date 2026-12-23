@@ -9,6 +9,9 @@ what the owner keeps waving through, and give the reason in the PR.
 
 - Agent rules: `.agents/**`, `AGENTS.md`, `CLAUDE.md` and `.github/**`. Agent
   rules and the policy that gates merges do not change without the owner.
+  Exception: a `.agents/audit-baseline.json` whose counts only go down does
+  not escalate (the `approver` skill's standing exception on audit baselines);
+  one that raises a count or adds a file does.
 - Anything that writes to Librus or changes what the school sees: sending
   (`src/librus_mcp/send_tools.py`, `src/librus_mcp/send_schemas.py`), the
   send enablement switch and send history, opening a received message (it
