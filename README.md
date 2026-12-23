@@ -345,7 +345,7 @@ scopes show no brackets, so both fields are null there. See
 At schools that grade behaviour with points, `get_grades` and
 `get_grades_window` list them in `behaviour_points`, apart from the grades:
 per semester, the number the `Zachowanie` row shows (`tally`, not
-interpreted) and its point entries. See
+interpreted; null when the row shows none) and its point entries. See
 [behaviour points](MCP_CONTRACT.md#additive-behaviour-points-103).
 
 On a parent login, `get_justifications` lists the absence justifications sent

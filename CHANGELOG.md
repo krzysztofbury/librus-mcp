@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `get_grades` and `get_grades_window` accept behaviour points without a tally:
+  `tally` in `behaviour_points` is null when the `Zachowanie` row shows point
+  entries and no number of its own. Such a page still fails with `PARSE` until
+  the pinned API reads it.
+
 ### Removed
 
 - The optional mutation campaign and mutmut (#205): `scripts/run_mutations.py`,
