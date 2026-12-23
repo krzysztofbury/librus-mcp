@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- CI runs `Installed wheel (macos-latest)` on pull requests only (#207). A push
+  to `main` starts no macOS job, so a shortage of GitHub's macOS runners no
+  longer turns `main` red; every other job still runs on both events.
 - The Claude plugin pins 2.14.4, so plugin installs get the grade fix for a
   behaviour row over a predicted column (#197) and the recipient type fix
   (librus-python-api#257).
