@@ -23,10 +23,11 @@ manual tag-qualification run for release candidates or platform-risky changes).
 When a release of both is needed, publish that library first, then pin it here.
 
 1. Merge the release preparation PR after CI passes on its exact head and on
-   `main`. A patch release of a single reviewed fix may carry its version bump
-   in the fix pull request, which saves a review and CI round
-   (librus-python-api#258). `main` requires signed commits: commit with GPG (`commit.gpgsign`)
-   and check the PR head before replacing anything,
+   `main`. The macOS job runs on pull requests only, so a release's macOS
+   evidence is the merged PR's run (#207). A patch release of a single
+   reviewed fix may carry its version bump in the fix pull request, which saves
+   a review and CI round (librus-python-api#258). `main` requires signed
+   commits: commit with GPG (`commit.gpgsign`) and check the PR head before replacing anything,
    `gh api repos/OWNER/REPO/commits/SHA --jq .commit.verification.verified`.
    Only if it is `false`, recreate the same tree as one signed commit with the
    GraphQL `createCommitOnBranch` mutation (GitHub signs it; a REST
