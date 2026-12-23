@@ -80,6 +80,10 @@ jobs:
       matrix:
         # Each os names a required check, "Installed wheel (OS)"; keep them.
         os: [ubuntu-latest, macos-latest, windows-latest, windows-11-arm]
+        # Why: GitHub is short of macOS runners, and strict up-to-date merges mean
+        # the pull request already tested what a push to main contains (#207).
+        exclude:
+          - os: ${{ github.event_name == 'push' && 'macos-latest' || 'none' }}
         include:
           - python: "3.14"
           # The README setup for Windows on ARM: x64 Python, because
