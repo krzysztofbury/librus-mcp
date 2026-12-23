@@ -12,6 +12,17 @@ schema, and `test_catalog_schema.py` checks the schema itself.
 149676 bytes for 37 tools (each 106 bytes more than 2.14.4, for the nullable
 `tally` and its description).
 
+## 2.15.0 release live check
+
+Authorized by the owner and run read-only on the tagged commit (v2.15.0,
+API 1.15.0) on 2026-12-23, before publication, `qualify_native.py --live` on
+the four owner logins: academic 62 passed, 4 `VIEW_DISABLED` (completed
+lessons), 6 without a reference; communication 23 passed, 1 without a sent
+reference, 4 expected unsupported; homework_history 10 passed, 2 without a
+reference; v21 91 passed, 2 expected unsupported. These are the same counts as
+for 2.14.4. No login shows behaviour points without a tally, so that layout is
+covered by offline tests only. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.14.4 Recipient types with an underscore, API 1.14.5
 
 2.14.4 pins API 1.14.5: `get_recipient_types` on the modern mailbox no longer
