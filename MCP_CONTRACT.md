@@ -68,7 +68,9 @@ grants it (`allow_mark_read` for a received message; since 2.6.0
 events with no stored batch to replay). A `send_message` refusal in the
 confirmation form is `CONSENT_REQUIRED` without `requires`: the person
 declined. Other invalid inputs stay
-`INVALID_INPUT` without `requires`. Code locations are opaque and
+`INVALID_INPUT` without `requires`. Since 2.16.0 a `get_messages` call whose
+dates the list does not support adds `hint` to `UNSUPPORTED_CAPABILITY`: a
+fixed English sentence that says which inputs to change, never input values. Code locations are opaque and
 change between releases: report them, do not parse them. No validation
 inputs, aliases, messages, credentials, tokens, HTML, causes or raw exception
 text are included. Unanticipated errors are
@@ -92,6 +94,21 @@ so for each release that has one. The symptom of a stale catalog is the
 host's own error on a successful result, `Invalid structured content returned
 by tool <name>` (Python SDK) or `Structured content does not match the tool's
 output schema` (TypeScript SDK).
+
+## Additive message dates (2.16, #218)
+
+- `get_messages` accepts `date_from` and `date_to` (`YYYY-MM-DD`, each
+  optional, both days included). Librus filters the list (API `start` and
+  `end`, 1.16.0); nothing is filtered here. They work on a modern account's
+  received, sent and archived received lists.
+- The result and its cursor carry both dates, null when not given. A cursor
+  continues only a list with the same dates, else `INVALID_INPUT` before any
+  request. The cursor's `total_count` counts the filtered list. Cursors issued
+  before 2.16 have no dates and continue an undated list.
+- Dates on the archived sent list, together with `correspondent` or
+  `unread_only`, or on a legacy account are `UNSUPPORTED_CAPABILITY` before any
+  request. That error adds `hint`, a fixed sentence that says which inputs to
+  change. A `date_from` after `date_to` is `INVALID_INPUT`.
 
 ## Additive e-Justifications (#102)
 
@@ -245,9 +262,9 @@ output schema` (TypeScript SDK).
   `current` and `archive` folder counters. It opens no bodies and neither polls nor
   acknowledges durable MCP notifications. Upstream counter names are preserved.
 - Modern `get_messages` accepts `archived=false`, `correspondent=null` and
-  `unread_only=false`. Repeat these query values with continuation cursors; all
+  `unread_only=false`, and since 2.16 [dates](#additive-message-dates-216-218). Repeat these query values with continuation cursors; all
   are bound in the native cursor. `unread_only=true` requires received/current
-  mail. Archive filtering is unsupported. Results expose these selections and
+  mail. Archive filtering by these is unsupported. Results expose these selections and
   `archiving_in_progress` (informational, nullable outside archives). References
   carry `archived`; archive content opens fail without HTTP even with consent.
   Legacy accounts reject modern-only reads/options without backend fallback.

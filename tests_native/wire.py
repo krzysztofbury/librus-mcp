@@ -42,6 +42,8 @@ class Wire:
         self.grades_extra: tuple[tuple[str, str, str], ...] = ()
         self.message_count = 3
         self.message_queries = []
+        self.message_dates: tuple[str, ...] | None = None
+        self.message_dates_ignored = False
         self.history_empty = False
         # Why: the API reads justifications for PARENT_GROUP only; None leaves GroupId out.
         self.account_group: int | None = PARENT_GROUP
@@ -281,14 +283,19 @@ class Wire:
             self.message_queries.append((request.path, dict(request.query), owner))
             page, size = int(request.query["page"]), int(request.query["limit"])
             received = "inbox" in request.path
+            dates = self.message_dates or ("2026-09-24 12:00:00",) * self.message_count
             rows = [
-                self.message_row(str(value), received, owner)
-                for value in range(81, 81 + self.message_count)
+                self.message_row(str(value), received, owner) | {"sendDate": sent}
+                for value, sent in enumerate(dates, 81)
             ]
+            if not self.message_dates_ignored:
+                first = request.query.get("sDate", "0000-00-00")
+                last = request.query.get("eDate", "9999-99-99")
+                rows = [row for row in rows if first <= row["sendDate"][:10] <= last]
             return web.json_response(
                 {
                     "data": rows[(page - 1) * size : page * size],
-                    "total": self.message_count,
+                    "total": len(rows),
                     "archivingInProgress": "/archive/" in request.path,
                 }
             )

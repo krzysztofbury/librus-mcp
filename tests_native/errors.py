@@ -9,7 +9,7 @@ from mcp.types import CallToolResult, TextContent
 
 from librus_mcp import __version__
 
-_FIELDS = {"code", "requires", "where", "at", "exception", "versions"}
+_FIELDS = {"code", "requires", "hint", "where", "at", "exception", "versions"}
 _SITE = re.compile(r"[A-Za-z0-9_.]+:[A-Za-z0-9_.<>]+:[0-9]+")
 
 
@@ -20,7 +20,8 @@ def closed(result: CallToolResult) -> Any:
     structuredContent against the output schema, even on an error. `where`
     holds only code locations, `at` a masked page location, `exception` only a
     class name and `versions` the two package versions; nothing else may
-    appear. `requires`, an input name, is kept for the caller to compare.
+    appear. `requires`, an input name, and `hint`, a fixed sentence, are kept for
+    the caller to compare.
     """
     if not result.is_error:
         return result.structured_content

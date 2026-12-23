@@ -1,7 +1,7 @@
 # Native 2.0 license and provenance review
 
 First reviewed on 2026-10-05; the notes below date each later pin. Scope: the
-`2.15.0` native wheel and sdist, not a retroactive license change to any published
+`2.16.0` native wheel and sdist, not a retroactive license change to any published
 artifact. The owner requested MIT for their new 2.0 work. This is an engineering
 inventory, not legal advice or a claim that every dependency is itself MIT.
 
@@ -51,7 +51,7 @@ the MCP wheel or sdist.
 | idna | 3.19 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| librus-python-api | 1.15.0 | MIT |
+| librus-python-api | 1.16.0 | MIT |
 | lxml | 6.2.1 | BSD-3-Clause with additional terms below |
 | mcp | 2.3.0 | MIT |
 | mcp-types | 2.3.0 | MIT |
@@ -122,9 +122,12 @@ license and the same declared dependencies as 1.14.2), 1.14.4 (read from
 PyPI after publication on 2026-12-18; a grade parser fix with the same MIT
 license and the same declared dependencies as 1.14.3), 1.14.5 (read from
 PyPI after publication on 2026-12-19; a message parser fix with the same MIT
-license and the same declared dependencies as 1.14.4) and 1.15.0 (read from
+license and the same declared dependencies as 1.14.4), 1.15.0 (read from
 PyPI after publication on 2026-12-23; a grade parser fix with the same MIT
-license and the same declared dependencies as 1.14.5).
+license and the same declared dependencies as 1.14.5) and 1.16.0 (read from
+PyPI after publication on 2026-12-24; date ranges for the modern mailbox lists
+and a stricter grade parser, with the same MIT license and the same declared
+dependencies as 1.15.0).
 On 2026-12-22 a dependency update (#204) moved `uvicorn` to `0.57.0`, whose
 PyPI license expression (BSD-3-Clause) and requirements are unchanged from
 0.55.0. The

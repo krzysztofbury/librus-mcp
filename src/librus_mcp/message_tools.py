@@ -36,7 +36,14 @@ from librus_mcp.message_schemas import (
     UnreadCountsResult,
 )
 from librus_mcp.presentation import validate_window_cursor, window_page
-from librus_mcp.read_schemas import AccountAliasInput, Cursor, FetchPages, PagedResult, PageLimit
+from librus_mcp.read_schemas import (
+    AccountAliasInput,
+    Cursor,
+    FetchPages,
+    ISODate,
+    PagedResult,
+    PageLimit,
+)
 from librus_mcp.runtime import Runtime
 from librus_mcp.schemas import PresentationCursor
 
@@ -96,8 +103,16 @@ async def get_messages(
     unread_only: Annotated[
         bool, Field(strict=True, description="Modern only: unread received mail only.")
     ] = False,
+    date_from: Annotated[
+        ISODate | None,
+        Field(description="Modern only: first day sent, YYYY-MM-DD, inclusive."),
+    ] = None,
+    date_to: Annotated[
+        ISODate | None,
+        Field(description="Modern only: last day sent, YYYY-MM-DD, inclusive."),
+    ] = None,
 ) -> MessagesResult:
-    """List message summaries (correspondent, subject, date, read state) without opening them; use get_message_content for the text. On legacy accounts the folder choice changes the view Librus remembers. Modern accounts can list the archive or filter current mail by correspondent or unread_only; archives cannot be filtered. Repeat the same filters with cursor."""
+    """List message summaries (correspondent, subject, date, read state) without opening them; use get_message_content for the text. On legacy accounts the folder choice changes the view Librus remembers. Modern accounts can list the archive or filter current mail by correspondent or unread_only; archives cannot be filtered by these. For recent messages give date_from, date_to or both: they work on received, sent and archived received mail, not on archived sent mail or with correspondent or unread_only. Repeat the same filters with cursor."""
     runtime = ctx.request_context.lifespan_context
     client = runtime.account(account_alias)
     backend = runtime.messaging_backend(account_alias)
@@ -133,11 +148,19 @@ async def get_messages(
             archived=archived,
             correspondent=correspondent.native() if correspondent else None,
             unread_only=unread_only,
+            start=date_from,
+            end=date_to,
             budget=runtime.budget,
         )
         return message_result(modern, client.context.identifier, backend)
     else:
-        if archived or correspondent is not None or unread_only:
+        if (
+            archived
+            or correspondent is not None
+            or unread_only
+            or date_from is not None
+            or date_to is not None
+        ):
             raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
         if cursor is not None and not isinstance(cursor, LegacyCursor):
             raise LibrusError(ErrorKind.INVALID_INPUT)
@@ -172,6 +195,8 @@ def message_result(
             archived=value.archived,
             correspondent=value.correspondent,
             unread_only=value.unread_only,
+            date_from=value.start,
+            date_to=value.end,
         )
     elif isinstance(result.next_cursor, MessagesCursor):
         value_legacy = result.next_cursor
@@ -218,6 +243,8 @@ def message_result(
             else None
         ),
         unread_only=result.unread_only if isinstance(result, ModernMessages) else False,
+        date_from=result.start if isinstance(result, ModernMessages) else None,
+        date_to=result.end if isinstance(result, ModernMessages) else None,
         archiving_in_progress=result.archiving_in_progress
         if isinstance(result, ModernMessages)
         else None,

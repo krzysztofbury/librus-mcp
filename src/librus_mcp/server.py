@@ -51,6 +51,10 @@ _CONSENT_INPUTS = {
     "get_message_content": "allow_mark_read",
     "get_new_notifications": "allow_consume_events",
 }
+_MESSAGE_DATES_HINT = (
+    "date_from and date_to need a modern account and received, sent or archived received "
+    "mail, without correspondent or unread_only. Change those inputs or omit the dates."
+)
 
 
 def _error(
@@ -60,11 +64,14 @@ def _error(
     exception: str | None = None,
     requires: str | None = None,
     at: str | None = None,
+    hint: str | None = None,
 ) -> CallToolResult:
     # Why: closed codes and masked locations only; no input, alias, message, login or page.
     detail: dict[str, Any] = {"code": code}
     if requires is not None:
         detail["requires"] = requires
+    if hint is not None:
+        detail["hint"] = hint
     if where:
         detail["where"] = list(where)
     if at is not None:
@@ -171,7 +178,7 @@ class NativeServer(MCPServer[Runtime]):
         except ToolError as error:
             # Why: a client-sent name is shown only when it is a registered tool.
             known = self._tool_manager.get_tool(name) is not None
-            return _failure(name if known else "unknown tool", error)
+            return _failure(name if known else "unknown tool", error, arguments)
         if (
             isinstance(result, CallToolResult)
             and result.structured_content is not None
@@ -200,7 +207,7 @@ class NativeServer(MCPServer[Runtime]):
         return result
 
 
-def _failure(tool: str, error: ToolError) -> CallToolResult:
+def _failure(tool: str, error: ToolError, arguments: dict[str, Any]) -> CallToolResult:
     """Report a failed call by type, kind and code location, never by message."""
     cause: BaseException = error
     root: BaseException = error
@@ -234,7 +241,10 @@ def _failure(tool: str, error: ToolError) -> CallToolResult:
         if report is not None:
             _notice(f"{tool} failure structure (no page text or values):\n{report}")
     requires = _CONSENT_INPUTS.get(tool) if code == "CONSENT_REQUIRED" else None
-    return _error(code, where=where, exception=exception, requires=requires, at=at)
+    dated = arguments.get("date_from") is not None or arguments.get("date_to") is not None
+    refused_dates = tool == "get_messages" and code == "UNSUPPORTED_CAPABILITY" and dated
+    hint = _MESSAGE_DATES_HINT if refused_dates else None
+    return _error(code, where=where, exception=exception, requires=requires, at=at, hint=hint)
 
 
 def _notice(message: str) -> None:
