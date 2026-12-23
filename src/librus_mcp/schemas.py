@@ -131,8 +131,11 @@ class BehaviourPointsItem(WireModel):
     # Why: whether the tally starts or runs is unknown (librus-python-api#138); pass it on.
     semester: Literal[1, 2]
     tally: Annotated[
-        int,
-        Field(description="The number shown, never summed with or checked against the entries."),
+        int | None,
+        Field(
+            description="The number shown, never summed with or checked against the entries. "
+            "Null when none is shown."
+        ),
     ]
     entries: tuple[BehaviourPointEntryItem, ...]
 

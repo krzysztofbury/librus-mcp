@@ -166,7 +166,8 @@ output schema` (TypeScript SDK).
   cell with points: `semester` (1 or 2, the column it sits in), `tally` and
   `entries`. `tally` is the number the cell shows. Whether it is the starting
   points or a running total is not established, so it is passed on as shown,
-  never summed with or checked against the entries. A tally cell spanning both
+  never summed with or checked against the entries. It is null when the cell
+  shows entries without a tally. A tally cell spanning both
   periods gives no item. Each entry has signed `points`, `detail_id` (from its
   `/przegladaj_oceny/zachowanie_szczegoly/<id>` link, never fetched),
   `category` (the tooltip's first line), `day` (`Data wystawienia`) and

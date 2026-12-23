@@ -9,6 +9,7 @@ from librus_python_api.config import agenda_form
 from librus_python_api.exceptions import LibrusError
 
 from librus_mcp.config import AppConfig
+from librus_mcp.schemas import BehaviourPointsItem
 from librus_mcp.server import create_server
 from tests_native.test_config import config_data
 
@@ -119,6 +120,24 @@ async def test_behaviour_points_tally_is_the_number_shown_and_nothing_more():
         published = (tool.description + json.dumps(tool.output_schema)).lower()
         for claim in ("starting", "running total", "punkty startowe"):
             assert claim not in published, (name, claim)
+
+
+@pytest.mark.asyncio
+async def test_behaviour_points_without_a_tally_match_the_published_schema():
+    # Why: one school's Zachowanie row shows point entries and no tally.
+    item = BehaviourPointsItem(semester=1, tally=None, entries=()).model_dump(mode="json")
+    assert item == {"semester": 1, "tally": None, "entries": []}
+    tools = {
+        tool.name: tool
+        for tool in await create_server(AppConfig.model_validate(config_data())).list_tools()
+    }
+    for name in ("get_grades", "get_grades_window"):
+        definitions = tools[name].output_schema["$defs"]
+        schema = definitions["BehaviourPointsItem"] | {"$defs": definitions}
+        validator = validator_for(schema)(schema)
+        assert list(validator.iter_errors(item)) == []
+        assert list(validator.iter_errors(item | {"tally": "50"}))
+        assert list(validator.iter_errors({"semester": 1, "entries": []}))
 
 
 @pytest.mark.asyncio
