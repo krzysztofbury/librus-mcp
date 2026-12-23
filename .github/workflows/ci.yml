@@ -73,12 +73,14 @@ jobs:
 
   compatibility:
     name: Installed wheel (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-15' || matrix.os }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         # Each os names a required check, "Installed wheel (OS)"; keep them.
+        # Why: macos-latest runs on macos-15, since GitHub often had no runner for
+        # that label (#214); the version stays fixed until someone raises it.
         os: [ubuntu-latest, macos-latest, windows-latest, windows-11-arm]
         # Why: GitHub is short of macOS runners, and strict up-to-date merges mean
         # the pull request already tested what a push to main contains (#207).
