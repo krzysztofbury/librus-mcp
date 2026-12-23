@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.15.0, so plugin installs read behaviour points
+  without a tally (#210) and get `uvicorn` `0.57.0`. Reconnect the assistant
+  after updating the plugin to refresh its tool catalog.
+
 ## [2.15.0] - 2026-12-23
 
 Pins `librus-python-api==1.15.0`. `tally` in `behaviour_points` may now be null
