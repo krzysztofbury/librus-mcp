@@ -18,12 +18,25 @@ that filters by date:
 on every login and records `dated`, `item_count` and `outside_count`. A message
 outside the range gives the status `outside_dates` and exit code 1. The range
 ends before today, so a list that ignored the dates would show newer messages.
-A range with no messages passes and is reported as `empty`. This check has not
-run on Librus yet; sent, archived received and one date alone are covered by
-offline tests only.
+A range with no messages passes and is reported as `empty`. Its first recorded
+live run is in "2.16.0 release live check" below; sent, archived received and
+one date alone are covered by offline tests only.
 `release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
 150697 bytes for 37 tools (each 1021 bytes more than 2.15.0, for the two inputs,
 the result and cursor fields and the description).
+
+## 2.16.0 release live check
+
+Authorized by the owner and run read-only on the tagged commit (v2.16.0,
+API 1.16.0) on 2026-12-24, before publication, `qualify_native.py --live` on
+the four owner logins: academic 62 passed, 4 `VIEW_DISABLED` (completed
+lessons), 6 without a reference; communication 23 passed, 1 without a sent
+reference, 4 expected unsupported; homework_history 10 passed, 2 without a
+reference; v21 95 passed, 2 expected unsupported. These are the same counts as
+for 2.15.0 plus the four new dated `get_messages` reads, which returned
+messages on every login and none outside the asked dates. A list with one date
+alone, and dates on the sent and archived received lists, are covered by
+offline tests only. Post-publication checks are in DISTRIBUTION.md.
 
 ## 2.15.0 Behaviour points without a tally, API 1.15.0
 
