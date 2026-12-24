@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.16.0, so plugin installs get `date_from` and
+  `date_to` on `get_messages` (#218) and `librus-python-api` 1.16.0. Reconnect
+  the assistant after updating the plugin to refresh its tool catalog.
+
 ## [2.16.0] - 2026-12-24
 
 Pins `librus-python-api==1.16.0`. `get_messages` has two new inputs, and its
