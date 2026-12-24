@@ -4,8 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-24
+
+Pins `librus-python-api==1.16.0`. `get_messages` has two new inputs, and its
+results and cursors two new fields; reconnect the assistant to refresh its tool
+catalog.
+
+### Added
+
+- `get_messages` accepts `date_from` and `date_to`, so an assistant can read
+  only last week's messages instead of paging through the list (#218,
+  librus-python-api#152). Either works alone and both days are included. Dates
+  work on a modern account's received, sent and archived received lists. A
+  cursor continues only a list with the same dates. Calls without dates list the
+  same messages as before; `date_from` and `date_to` are null there.
+- Dates on the archived sent list, on a legacy account, or together with
+  `correspondent` or `unread_only` return `UNSUPPORTED_CAPABILITY` with a new
+  `hint` field that says which inputs to change.
+- `scripts/qualify_native.py --phase v21` reads a dated received list and fails
+  when a listed message lies outside the dates. It reports counts only.
+
 ### Changed
 
+- `get_grades` and `get_grades_window` now fail with `PARSE` when a behaviour
+  point entry has text beside its link, instead of skipping that text without a
+  sign (librus-python-api#270). No known page has such text.
 - The Claude plugin pins 2.15.0, so plugin installs read behaviour points
   without a tally (#210) and get `uvicorn` `0.57.0`. Reconnect the assistant
   after updating the plugin to refresh its tool catalog.

@@ -18,7 +18,7 @@ from mcp.types import Tool as MCPTool
 from librus_mcp import __version__, presentation
 from librus_mcp.attachment_tools import register_attachment_tools
 from librus_mcp.config import AppConfig, notice
-from librus_mcp.message_tools import register_message_tools
+from librus_mcp.message_tools import MESSAGE_DATES_HINT, register_message_tools
 from librus_mcp.notification_tools import register_notification_tools
 from librus_mcp.presentation import grades_page, validate_window_cursor, window_page
 from librus_mcp.read_schemas import AccountAliasInput, Cursor, PageLimit, Scope
@@ -60,11 +60,14 @@ def _error(
     exception: str | None = None,
     requires: str | None = None,
     at: str | None = None,
+    hint: str | None = None,
 ) -> CallToolResult:
     # Why: closed codes and masked locations only; no input, alias, message, login or page.
     detail: dict[str, Any] = {"code": code}
     if requires is not None:
         detail["requires"] = requires
+    if hint is not None:
+        detail["hint"] = hint
     if where:
         detail["where"] = list(where)
     if at is not None:
@@ -234,7 +237,9 @@ def _failure(tool: str, error: ToolError) -> CallToolResult:
         if report is not None:
             _notice(f"{tool} failure structure (no page text or values):\n{report}")
     requires = _CONSENT_INPUTS.get(tool) if code == "CONSENT_REQUIRED" else None
-    return _error(code, where=where, exception=exception, requires=requires, at=at)
+    # Why: only this constant is compared and returned, so no other note can reach the caller.
+    hint = MESSAGE_DATES_HINT if MESSAGE_DATES_HINT in getattr(cause, "__notes__", ()) else None
+    return _error(code, where=where, exception=exception, requires=requires, at=at, hint=hint)
 
 
 def _notice(message: str) -> None:

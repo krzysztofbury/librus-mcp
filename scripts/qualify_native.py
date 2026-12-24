@@ -132,6 +132,17 @@ def cases(phase: str = "academic") -> list[tuple[str, dict[str, Any]]]:
                     "page_size": 5,
                 },
             ),
+            # Why: ending before today, a list that ignored the dates shows newer messages.
+            (
+                "get_messages",
+                {
+                    "folder": "received",
+                    "date_from": (today - timedelta(days=30)).isoformat(),
+                    "date_to": (today - timedelta(days=7)).isoformat(),
+                    "limit": 50,
+                    "max_pages": 1,
+                },
+            ),
         ]
     if phase == "communication":
         return [
@@ -208,6 +219,16 @@ async def call(
         records[-1]["continuation"] = True
     if value is not None and isinstance(value.get("items"), list):
         records[-1]["item_count"] = len(value["items"])
+        if name == "get_messages" and {"date_from", "date_to"} <= arguments.keys():
+            outside = sum(
+                not arguments["date_from"]
+                <= item["summary"]["sent_at"][:10]
+                <= arguments["date_to"]
+                for item in value["items"]
+            )
+            records[-1] |= {"dated": True, "outside_count": outside}
+            if outside:
+                records[-1]["status"] = "outside_dates"
         if name in {"get_grades", "get_grades_window"}:
             records[-1]["formative_count"] = sum(
                 item.get("record_type") == "formative" for item in value["items"]

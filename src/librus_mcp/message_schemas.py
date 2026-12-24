@@ -1,5 +1,6 @@
 """Context/backend-bound MCP messaging inputs; native payloads remain typed."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from librus_python_api import (
@@ -26,7 +27,7 @@ from librus_python_api import (
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from pydantic import Field
 
-from librus_mcp.read_schemas import NumericID, ReferenceAccount
+from librus_mcp.read_schemas import ISODate, NumericID, ReferenceAccount
 from librus_mcp.schemas import HexDigest, Pagination, WireModel
 
 SeenIDs = Annotated[tuple[NumericID, ...], Field(max_length=2000)]
@@ -92,6 +93,8 @@ class ModernCursor(WireModel):
     archived: Annotated[bool, Field(strict=True)] = False
     correspondent: NumericID | None = None
     unread_only: Annotated[bool, Field(strict=True)] = False
+    date_from: ISODate | None = None
+    date_to: ISODate | None = None
 
     def native(self) -> ModernMessagesCursor:
         return ModernMessagesCursor(
@@ -106,6 +109,8 @@ class ModernCursor(WireModel):
             archived=self.archived,
             correspondent=self.correspondent,
             unread_only=self.unread_only,
+            start=self.date_from,
+            end=self.date_to,
         )
 
 
@@ -136,6 +141,8 @@ class MessagesResult(WireModel):
     archived: bool = False
     correspondent: "CorrespondentReferenceInput | None" = None
     unread_only: bool = False
+    date_from: date | None = None
+    date_to: date | None = None
     archiving_in_progress: bool | None = None
 
 

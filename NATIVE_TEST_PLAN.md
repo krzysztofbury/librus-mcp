@@ -1,5 +1,30 @@
 # Native migration verification ownership
 
+## 2.16.0 Messages by date, API 1.16.0
+
+2.16.0 pins API 1.16.0 and adds `date_from` and `date_to` to `get_messages`
+(#218). The API owns the request and its limits (librus-python-api#152).
+`tests_native/test_v21_stdio.py` covers over stdio, with a synthetic mailbox
+that filters by date:
+
+- the received, sent and archived received lists with both dates, one date and
+  none, the first and last minute of the range, and the published schema;
+- a cursor that continues only the same dates, and the filtered total in it;
+- a cursor without dates, as issued before 2.16, continuing an undated list;
+- the refused lists and combinations, with their `hint` and no request, and no
+  `hint` when a supported dated list is refused for another reason.
+
+`qualify_native.py --phase v21` reads the received list from 30 to 7 days ago
+on every login and records `dated`, `item_count` and `outside_count`. A message
+outside the range gives the status `outside_dates` and exit code 1. The range
+ends before today, so a list that ignored the dates would show newer messages.
+A range with no messages passes and is reported as `empty`. This check has not
+run on Librus yet; sent, archived received and one date alone are covered by
+offline tests only.
+`release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
+150697 bytes for 37 tools (each 1021 bytes more than 2.15.0, for the two inputs,
+the result and cursor fields and the description).
+
 ## 2.15.0 Behaviour points without a tally, API 1.15.0
 
 2.15.0 pins API 1.15.0: a `Zachowanie` row that shows behaviour-point entries

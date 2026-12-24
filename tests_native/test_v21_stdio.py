@@ -2,8 +2,9 @@
 
 import importlib.util
 from contextlib import AsyncExitStack
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import anyio
 import pytest
@@ -677,6 +678,179 @@ async def test_archive_filters_cursor_roundtrip_and_preflight_binding():
                         assert len(wire.calls) == calls
 
 
+MESSAGE_DATES = (
+    "2026-09-26 00:00:00",
+    "2026-09-25 23:59:59",
+    "2026-09-24 12:00:00",
+    "2026-09-23 00:00:00",
+    "2026-09-22 23:59:59",
+)
+DATES_HINT = (
+    "date_from and date_to need a modern account and received, sent or archived received "
+    "mail, without correspondent or unread_only. Change those inputs or omit the dates."
+)
+
+
+def _message_ids(result):
+    assert not result.is_error, result
+    return [item["reference"]["identifier"] for item in result.structured_content["items"]]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("folder", "archived"), [("received", False), ("sent", False), ("received", True)]
+)
+async def test_messages_between_two_dates_include_both_days_and_bind_the_cursor(folder, archived):
+    async with Wire().serve() as wire:
+        wire.message_dates = MESSAGE_DATES
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                base = {"account_alias": "first", "folder": folder, "archived": archived}
+                for dates, expected in (
+                    ({}, ["81", "82", "83", "84", "85"]),
+                    ({"date_from": "2026-09-23"}, ["81", "82", "83", "84"]),
+                    ({"date_to": "2026-09-25"}, ["82", "83", "84", "85"]),
+                    ({"date_from": "2026-09-24", "date_to": "2026-09-24"}, ["83"]),
+                    ({"date_from": "2026-10-01", "date_to": "2026-10-02"}, []),
+                ):
+                    result = await session.call_tool("get_messages", base | dates)
+                    assert _message_ids(result) == expected
+                    await assert_matches_published_schema(session, "get_messages", result)
+                    for name in ("date_from", "date_to"):
+                        assert result.structured_content[name] == dates.get(name)
+                    sent = wire.message_queries[-1][1]
+                    assert sent == {"page": "1", "limit": "50"} | {
+                        {"date_from": "sDate", "date_to": "eDate"}[name]: day
+                        for name, day in dates.items()
+                    }
+
+                query = base | {
+                    "date_from": "2026-09-23",
+                    "date_to": "2026-09-25",
+                    "limit": 2,
+                    "max_pages": 1,
+                }
+                first = await session.call_tool("get_messages", query)
+                assert _message_ids(first) == ["82", "83"]
+                cursor = first.structured_content["pagination"]["next_cursor"]
+                assert cursor["total_count"] == 3
+                last = await session.call_tool("get_messages", query | {"cursor": cursor})
+                assert _message_ids(last) == ["84"]
+                assert last.structured_content["pagination"]["next_cursor"] is None
+                calls = len(wire.calls)
+                for changes in (
+                    {"date_from": "2026-09-22"},
+                    {"date_to": "2026-09-26"},
+                    {"date_from": None},
+                    {"date_to": None},
+                    {"cursor": None, "date_from": "2026-09-26"},
+                    # Why: a plain date type reads digits as a timestamp, here 2025-09-23.
+                    {"cursor": None, "date_from": "1758585600"},
+                    {"cursor": None, "date_to": "1790121600"},
+                ):
+                    refused = await session.call_tool(
+                        "get_messages", query | {"cursor": cursor} | changes
+                    )
+                    assert closed(refused) == {"error": {"code": "INVALID_INPUT"}}, changes
+                    assert len(wire.calls) == calls
+
+
+@pytest.mark.asyncio
+async def test_a_message_list_that_takes_no_dates_says_what_to_change():
+    async with Wire().serve() as wire:
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(
+                    server_process(
+                        wire.origin, [("first", "71", "modern"), ("legacy", "73", "legacy")]
+                    )
+                ) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                people = await session.call_tool(
+                    "get_message_correspondents", {"account_alias": "first"}
+                )
+                person = people.structured_content["items"][0]["reference"]
+                calls = len(wire.calls)
+                for dates in ({"date_from": "2026-09-23"}, {"date_to": "2026-09-25"}):
+                    for refused in (
+                        {"account_alias": "first", "folder": "sent", "archived": True},
+                        {"account_alias": "first", "correspondent": person},
+                        {"account_alias": "first", "unread_only": True},
+                        {"account_alias": "legacy"},
+                    ):
+                        result = await session.call_tool("get_messages", refused | dates)
+                        assert closed(result) == {
+                            "error": {"code": "UNSUPPORTED_CAPABILITY", "hint": DATES_HINT}
+                        }, refused
+                        assert len(wire.calls) == calls
+                reversed_dates = await session.call_tool(
+                    "get_messages",
+                    {"account_alias": "first", "unread_only": True}
+                    | {"date_from": "2026-09-25", "date_to": "2026-09-23"},
+                )
+                assert closed(reversed_dates) == {"error": {"code": "INVALID_INPUT"}}
+                undated = await session.call_tool(
+                    "get_messages",
+                    {"account_alias": "first", "archived": True, "unread_only": True}
+                    | {"date_from": None, "date_to": None},
+                )
+                assert closed(undated) == {"error": {"code": "UNSUPPORTED_CAPABILITY"}}
+
+
+class UnsupportedMailboxAccountWire(Wire):
+    async def _response(self, request):
+        response = await super()._response(request)
+        if request.path == "/api/me":
+            response.text = response.text.replace('"synergia"', '"fixture"')
+        return response
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("folder", "archived"), [("received", False), ("sent", False), ("received", True)]
+)
+async def test_a_dated_list_refused_for_another_reason_gets_no_hint(folder, archived):
+    async with UnsupportedMailboxAccountWire().serve() as wire:
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                result = await session.call_tool(
+                    "get_messages",
+                    {"account_alias": "first", "folder": folder, "archived": archived}
+                    | {"date_from": "2026-09-23", "date_to": "2026-09-25"},
+                )
+                assert closed(result) == {"error": {"code": "UNSUPPORTED_CAPABILITY"}}
+                assert any(path == "/api/me" for _, path, _ in wire.calls)
+
+
+@pytest.mark.asyncio
+async def test_a_cursor_issued_before_message_dates_continues_an_undated_list():
+    async with Wire().serve() as wire:
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                query = {"account_alias": "first", "limit": 2, "max_pages": 1}
+                first = await session.call_tool("get_messages", query)
+                assert _message_ids(first) == ["81", "82"]
+                cursor = first.structured_content["pagination"]["next_cursor"]
+                older = {k: v for k, v in cursor.items() if k not in ("date_from", "date_to")}
+                assert len(older) == len(cursor) - 2
+                last = await session.call_tool("get_messages", query | {"cursor": older})
+                assert _message_ids(last) == ["83"]
+
+
 @pytest.mark.asyncio
 async def test_justifications_page_in_librus_order_with_the_default_window():
     async with Wire().serve() as wire:
@@ -829,3 +1003,86 @@ async def test_the_live_qualifier_goes_on_past_a_view_unavailable_for_now(status
                 )
     assert stop is stops
     assert records == [{"account_index": 1, "tool": "get_school_year_archive", "status": code}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ignored", "record"),
+    [
+        (False, {"status": "passed", "coverage": "populated", "item_count": 3, "outside_count": 0}),
+        (
+            True,
+            {
+                "status": "outside_dates",
+                "coverage": "populated",
+                "item_count": 5,
+                "outside_count": 2,
+            },
+        ),
+    ],
+)
+async def test_the_live_qualifier_fails_on_a_message_outside_the_dates(ignored, record):
+    qualifier = _qualifier()
+    async with Wire().serve() as wire:
+        wire.message_dates = MESSAGE_DATES
+        wire.message_dates_ignored = ignored
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                records = []
+                _, stop = await qualifier.call(
+                    session,
+                    records,
+                    1,
+                    "get_messages",
+                    {
+                        "account_alias": "first",
+                        "folder": "received",
+                        "date_from": "2026-09-23",
+                        "date_to": "2026-09-25",
+                    },
+                )
+    assert not stop
+    assert records == [
+        {"account_index": 1, "tool": "get_messages", "folder": "received", "dated": True} | record
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("get_messages", {}),
+        ("get_grades_window", {"date_from": "2026-09-23", "date_to": "2026-09-25"}),
+    ],
+)
+async def test_the_live_qualifier_checks_dates_only_on_a_dated_message_list(tool, arguments):
+    qualifier = _qualifier()
+    async with Wire().serve() as wire:
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                records = []
+                await qualifier.call(
+                    session, records, 1, tool, {"account_alias": "first"} | arguments
+                )
+    assert records[0]["status"] == "passed"
+    assert "outside_count" not in records[0]
+
+
+def test_the_live_qualifier_reads_a_dated_list_that_the_newest_messages_fall_outside():
+    # Why: with a range up to today, a list that ignored the dates would still pass.
+    today = datetime.now(ZoneInfo("Europe/Warsaw")).date()
+    (dated,) = [
+        arguments
+        for name, arguments in _qualifier().cases("v21")
+        if name == "get_messages" and "date_to" in arguments
+    ]
+    assert date.fromisoformat(dated["date_from"]) < date.fromisoformat(dated["date_to"])
+    assert date.fromisoformat(dated["date_to"]) < today - timedelta(days=1)
