@@ -10,7 +10,9 @@ that filters by date:
 - the received, sent and archived received lists with both dates, one date and
   none, the first and last minute of the range, and the published schema;
 - a cursor that continues only the same dates, and the filtered total in it;
-- the refused lists and combinations, with their `hint` and no request.
+- a cursor without dates, as issued before 2.16, continuing an undated list;
+- the refused lists and combinations, with their `hint` and no request, and no
+  `hint` when a supported dated list is refused for another reason.
 
 `qualify_native.py --phase v21` reads the received list from 30 to 7 days ago
 on every login and records `dated`, `item_count` and `outside_count`. A message

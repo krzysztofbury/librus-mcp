@@ -47,6 +47,11 @@ from librus_mcp.read_schemas import (
 from librus_mcp.runtime import Runtime
 from librus_mcp.schemas import PresentationCursor
 
+MESSAGE_DATES_HINT = (
+    "date_from and date_to need a modern account and received, sent or archived received "
+    "mail, without correspondent or unread_only. Change those inputs or omit the dates."
+)
+
 
 def register_message_tools(server: MCPServer[Runtime]) -> None:
     # Why: selecting a view changes what Librus remembers, never school data.
@@ -116,6 +121,7 @@ async def get_messages(
     runtime = ctx.request_context.lifespan_context
     client = runtime.account(account_alias)
     backend = runtime.messaging_backend(account_alias)
+    dated = date_from is not None or date_to is not None
     if correspondent is not None:
         require_binding(
             runtime,
@@ -139,29 +145,36 @@ async def get_messages(
             or cursor.unread_only != unread_only
         ):
             raise LibrusError(ErrorKind.INVALID_INPUT)
-        modern = await client.modern_messages(
-            folder=folder,
-            cursor=None if cursor is None else cursor.native(),
-            limit=limit,
-            max_pages=max_pages,
-            page_size=page_size,
-            archived=archived,
-            correspondent=correspondent.native() if correspondent else None,
-            unread_only=unread_only,
-            start=date_from,
-            end=date_to,
-            budget=runtime.budget,
-        )
+        try:
+            modern = await client.modern_messages(
+                folder=folder,
+                cursor=None if cursor is None else cursor.native(),
+                limit=limit,
+                max_pages=max_pages,
+                page_size=page_size,
+                archived=archived,
+                correspondent=correspondent.native() if correspondent else None,
+                unread_only=unread_only,
+                start=date_from,
+                end=date_to,
+                budget=runtime.budget,
+            )
+        except LibrusError as error:
+            takes_no_dates = (
+                correspondent is not None
+                or unread_only
+                or (archived and folder is MessageFolder.SENT)
+            )
+            if dated and takes_no_dates and error.kind is ErrorKind.UNSUPPORTED_CAPABILITY:
+                error.add_note(MESSAGE_DATES_HINT)
+            raise
         return message_result(modern, client.context.identifier, backend)
     else:
-        if (
-            archived
-            or correspondent is not None
-            or unread_only
-            or date_from is not None
-            or date_to is not None
-        ):
-            raise LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
+        if archived or correspondent is not None or unread_only or dated:
+            refusal = LibrusError(ErrorKind.UNSUPPORTED_CAPABILITY)
+            if dated:
+                refusal.add_note(MESSAGE_DATES_HINT)
+            raise refusal
         if cursor is not None and not isinstance(cursor, LegacyCursor):
             raise LibrusError(ErrorKind.INVALID_INPUT)
         if page_size != 50:

@@ -70,7 +70,8 @@ confirmation form is `CONSENT_REQUIRED` without `requires`: the person
 declined. Other invalid inputs stay
 `INVALID_INPUT` without `requires`. Since 2.16.0 a `get_messages` call whose
 dates the list does not support adds `hint` to `UNSUPPORTED_CAPABILITY`: a
-fixed English sentence that says which inputs to change, never input values. Code locations are opaque and
+fixed English sentence that says which inputs to change, never input values.
+A dated call refused for any other reason has no `hint`. Code locations are opaque and
 change between releases: report them, do not parse them. No validation
 inputs, aliases, messages, credentials, tokens, HTML, causes or raw exception
 text are included. Unanticipated errors are

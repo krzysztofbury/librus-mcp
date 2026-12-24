@@ -789,6 +789,12 @@ async def test_a_message_list_that_takes_no_dates_says_what_to_change():
                             "error": {"code": "UNSUPPORTED_CAPABILITY", "hint": DATES_HINT}
                         }, refused
                         assert len(wire.calls) == calls
+                reversed_dates = await session.call_tool(
+                    "get_messages",
+                    {"account_alias": "first", "unread_only": True}
+                    | {"date_from": "2026-09-25", "date_to": "2026-09-23"},
+                )
+                assert closed(reversed_dates) == {"error": {"code": "INVALID_INPUT"}}
                 undated = await session.call_tool(
                     "get_messages",
                     {"account_alias": "first", "archived": True, "unread_only": True}
@@ -797,18 +803,20 @@ async def test_a_message_list_that_takes_no_dates_says_what_to_change():
                 assert closed(undated) == {"error": {"code": "UNSUPPORTED_CAPABILITY"}}
 
 
-class UnknownGradesLayoutWire(Wire):
+class UnsupportedMailboxAccountWire(Wire):
     async def _response(self, request):
         response = await super()._response(request)
-        if request.path == "/przegladaj_oceny/uczen":
-            stray = '<a href="/przegladaj_oceny/szczegoly/ksztaltujace/9">Fixture</a></body>'
-            response.text = response.text.replace("</body>", stray)
+        if request.path == "/api/me":
+            response.text = response.text.replace('"synergia"', '"fixture"')
         return response
 
 
 @pytest.mark.asyncio
-async def test_another_dated_tool_gets_no_hint_about_message_dates():
-    async with UnknownGradesLayoutWire().serve() as wire:
+@pytest.mark.parametrize(
+    ("folder", "archived"), [("received", False), ("sent", False), ("received", True)]
+)
+async def test_a_dated_list_refused_for_another_reason_gets_no_hint(folder, archived):
+    async with UnsupportedMailboxAccountWire().serve() as wire:
         with anyio.fail_after(30):
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
@@ -816,9 +824,31 @@ async def test_another_dated_tool_gets_no_hint_about_message_dates():
             ):
                 await session.initialize()
                 result = await session.call_tool(
-                    "get_grades_window", {"account_alias": "first", "date_from": "2026-09-23"}
+                    "get_messages",
+                    {"account_alias": "first", "folder": folder, "archived": archived}
+                    | {"date_from": "2026-09-23", "date_to": "2026-09-25"},
                 )
-    assert closed(result) == {"error": {"code": "UNSUPPORTED_CAPABILITY"}}
+                assert closed(result) == {"error": {"code": "UNSUPPORTED_CAPABILITY"}}
+                assert any(path == "/api/me" for _, path, _ in wire.calls)
+
+
+@pytest.mark.asyncio
+async def test_a_cursor_issued_before_message_dates_continues_an_undated_list():
+    async with Wire().serve() as wire:
+        with anyio.fail_after(30):
+            async with (
+                stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
+                ClientSession(*streams) as session,
+            ):
+                await session.initialize()
+                query = {"account_alias": "first", "limit": 2, "max_pages": 1}
+                first = await session.call_tool("get_messages", query)
+                assert _message_ids(first) == ["81", "82"]
+                cursor = first.structured_content["pagination"]["next_cursor"]
+                older = {k: v for k, v in cursor.items() if k not in ("date_from", "date_to")}
+                assert len(older) == len(cursor) - 2
+                last = await session.call_tool("get_messages", query | {"cursor": older})
+                assert _message_ids(last) == ["83"]
 
 
 @pytest.mark.asyncio

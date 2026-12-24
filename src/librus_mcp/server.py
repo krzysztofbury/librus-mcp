@@ -18,7 +18,7 @@ from mcp.types import Tool as MCPTool
 from librus_mcp import __version__, presentation
 from librus_mcp.attachment_tools import register_attachment_tools
 from librus_mcp.config import AppConfig, notice
-from librus_mcp.message_tools import register_message_tools
+from librus_mcp.message_tools import MESSAGE_DATES_HINT, register_message_tools
 from librus_mcp.notification_tools import register_notification_tools
 from librus_mcp.presentation import grades_page, validate_window_cursor, window_page
 from librus_mcp.read_schemas import AccountAliasInput, Cursor, PageLimit, Scope
@@ -51,10 +51,6 @@ _CONSENT_INPUTS = {
     "get_message_content": "allow_mark_read",
     "get_new_notifications": "allow_consume_events",
 }
-_MESSAGE_DATES_HINT = (
-    "date_from and date_to need a modern account and received, sent or archived received "
-    "mail, without correspondent or unread_only. Change those inputs or omit the dates."
-)
 
 
 def _error(
@@ -178,7 +174,7 @@ class NativeServer(MCPServer[Runtime]):
         except ToolError as error:
             # Why: a client-sent name is shown only when it is a registered tool.
             known = self._tool_manager.get_tool(name) is not None
-            return _failure(name if known else "unknown tool", error, arguments)
+            return _failure(name if known else "unknown tool", error)
         if (
             isinstance(result, CallToolResult)
             and result.structured_content is not None
@@ -207,7 +203,7 @@ class NativeServer(MCPServer[Runtime]):
         return result
 
 
-def _failure(tool: str, error: ToolError, arguments: dict[str, Any]) -> CallToolResult:
+def _failure(tool: str, error: ToolError) -> CallToolResult:
     """Report a failed call by type, kind and code location, never by message."""
     cause: BaseException = error
     root: BaseException = error
@@ -241,9 +237,8 @@ def _failure(tool: str, error: ToolError, arguments: dict[str, Any]) -> CallTool
         if report is not None:
             _notice(f"{tool} failure structure (no page text or values):\n{report}")
     requires = _CONSENT_INPUTS.get(tool) if code == "CONSENT_REQUIRED" else None
-    dated = arguments.get("date_from") is not None or arguments.get("date_to") is not None
-    refused_dates = tool == "get_messages" and code == "UNSUPPORTED_CAPABILITY" and dated
-    hint = _MESSAGE_DATES_HINT if refused_dates else None
+    # Why: only this constant is compared and returned, so no other note can reach the caller.
+    hint = MESSAGE_DATES_HINT if MESSAGE_DATES_HINT in getattr(cause, "__notes__", ()) else None
     return _error(code, where=where, exception=exception, requires=requires, at=at, hint=hint)
 
 
