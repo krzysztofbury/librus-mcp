@@ -23,8 +23,10 @@ manual tag-qualification run for release candidates or platform-risky changes).
 When a release of both is needed, publish that library first, then pin it here.
 
 1. Merge the release preparation PR after CI passes on its exact head and on
-   `main`. The macOS job runs on pull requests only, so a release's macOS
-   evidence is the merged PR's run (#207). A patch release of a single
+   `main`. The macOS job runs on pull requests only (#207) and does not block a
+   merge, because GitHub is often short of Macs. Before tagging, wait until it
+   passed on the release PR; `publish.yml` checks macOS again before the upload,
+   but a fault found there needs a new version. A patch release of a single
    reviewed fix may carry its version bump in the fix pull request, which saves
    a review and CI round (librus-python-api#258). `main` requires signed
    commits: commit with GPG (`commit.gpgsign`) and check the PR head before replacing anything,
@@ -75,8 +77,10 @@ When a release of both is needed, publish that library first, then pin it here.
    wheel and sdist, then builds the bundle around that wheel
    (`scripts/build_mcpb.py`) and runs it as a host would
    (`release_verification/verify_mcpb.py`).
-2. `publish` uploads the wheel and sdist to PyPI after `pypi` environment approval.
-3. `image` builds the Dockerfile with the verified wheel as its `verified`
+2. `macos` runs the installed-wheel tests and the bundle check on a Mac, on
+   the files `verify` built. Nothing is uploaded until it passes.
+3. `publish` uploads the wheel and sdist to PyPI after `pypi` environment approval.
+4. `image` builds the Dockerfile with the verified wheel as its `verified`
    build context, so the image installs exactly the published wheel, and runs
    `release_verification/verify_image.py` (ownership label, version, no
    excluded source, stdio with a read-only multi-login file, HTTP refusing a
@@ -84,7 +88,7 @@ When a release of both is needed, publish that library first, then pin it here.
    it). It then pushes amd64 and arm64 images tagged with the version, and
    `latest` when this is the newest release, pulls the pushed image and runs
    the same verification on it, and starts the arm64 image under QEMU.
-4. `registry` attaches the wheel, sdist, `SHA256SUMS` and bundle to the GitHub
+5. `registry` attaches the wheel, sdist, `SHA256SUMS` and bundle to the GitHub
    Release, waits until PyPI serves
    the version, adds the bundle with its SHA-256 to `server.json`, and publishes
    it with a Sigstore-verified `mcp-publisher` using GitHub OIDC. No secret is
@@ -106,8 +110,8 @@ and re-run the job; attaching the files is idempotent.
 ## Failures and recovery
 
 A CI job GitHub never started (no runner, no steps, annotated "not acquired by
-Runner") is rerun automatically by `rerun-unacquired.yml`, at most twice per
-run, when it is the only kind of failure in the run. A job that failed on a
+Runner") is rerun automatically by `rerun-unacquired.yml`, at most five times
+per run, when it is the only kind of failure in the run. A job that failed on a
 flake reruns with `gh run rerun ID --failed`, which keeps that run's verified
 files for 7 days. Before upload, fix a real failure and do not waive a gate. To
 stop a release, reject the waiting approval first, since a later approval would

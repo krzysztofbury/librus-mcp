@@ -33,6 +33,7 @@ def script(job):
 
 def test_only_the_gated_jobs_can_publish_or_write_to_the_release(jobs):
     assert jobs["publish"]["environment"]["name"] == "pypi"
+    assert set(jobs["publish"]["needs"]) == {"verify", "macos"}
     assert set(jobs["image"]["needs"]) == {"verify", "publish"}
     assert set(jobs["registry"]["needs"]) == {"verify", "publish", "image"}
     writers = {name for name, job in jobs.items() if "permissions" in job}

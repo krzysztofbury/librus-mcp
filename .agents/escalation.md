@@ -53,7 +53,9 @@ what the owner keeps waving through, and give the reason in the PR.
 
 ## May merge without the owner
 
-When review passed, CI is green and nothing above applies:
+When review passed, every required check is green, no check reports a real
+failure and nothing above applies (`Installed wheel (macos-latest)` is not
+required; pending or never given a runner, it does not hold a merge):
 
 - Fixes in result presentation (`src/librus_mcp/presentation.py`) and
   internal refactors that leave the catalog byte-identical, as measured by

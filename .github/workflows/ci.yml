@@ -78,7 +78,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each os names a required check, "Installed wheel (OS)"; keep them.
+        # Each os names a check, "Installed wheel (OS)"; keep them. All but
+        # macos-latest are required: GitHub often has no Mac to give, so
+        # publish.yml requires one instead.
         os: [ubuntu-latest, macos-latest, windows-latest, windows-11-arm]
         # Why: GitHub is short of macOS runners, and strict up-to-date merges mean
         # the pull request already tested what a push to main contains (#207).

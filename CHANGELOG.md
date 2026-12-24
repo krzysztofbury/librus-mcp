@@ -9,6 +9,10 @@ All notable changes to this project will be documented in this file.
 - The Claude plugin pins 2.16.0, so plugin installs get `date_from` and
   `date_to` on `get_messages` (#218) and `librus-python-api` 1.16.0. Reconnect
   the assistant after updating the plugin to refresh its tool catalog.
+- `Installed wheel (macos-latest)` still runs on pull requests but no longer
+  has to pass before a merge, because GitHub is often short of Macs. The publish
+  workflow now tests the release wheel and bundle on macOS before the PyPI
+  upload. Jobs GitHub never started are rerun up to five times, not twice.
 
 ## [2.16.0] - 2026-12-24
 

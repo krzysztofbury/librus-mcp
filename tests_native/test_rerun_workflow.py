@@ -16,7 +16,7 @@ WORKFLOWS = ROOT / ".github/workflows"
 RERUN = WORKFLOWS / "rerun-unacquired.yml"
 # Why: installed-artifact jobs run a copy of the tests without `.github/`.
 pytestmark = pytest.mark.skipif(not RERUN.exists(), reason="source checkout only")
-WATCHED = ["CI"]
+WATCHED = ["CI", "Publish to PyPI"]
 NOT_ACQUIRED = "The job was not acquired by Runner of type hosted even after multiple attempts"
 STUB = r"""#!/usr/bin/env python3
 import json, os, subprocess, sys
@@ -77,7 +77,7 @@ def test_it_can_only_rerun_and_only_a_failed_same_repository_run() -> None:
     assert job_["permissions"] == {"actions": "write", "checks": "read"}
     for condition in (
         "workflow_run.conclusion == 'failure'",
-        "workflow_run.run_attempt < 3",
+        "workflow_run.run_attempt < 6",
         "head_repository.full_name == github.repository",
     ):
         assert condition in job_["if"]
