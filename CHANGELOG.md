@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.16.1, so plugin installs read attendance entries
+  whose tooltip has an unexpected line (#222) and get `librus-python-api`
+  1.16.1. The tool catalog is unchanged.
+
 ## [2.16.1] - 2026-12-27
 
 Pins `librus-python-api==1.16.1`. The tool catalog is unchanged.
