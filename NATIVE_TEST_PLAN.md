@@ -1,5 +1,17 @@
 # Native migration verification ownership
 
+## 2.16.1 Attendance tooltips with an unexpected line, API 1.16.1
+
+2.16.1 pins API 1.16.1: one attendance entry whose tooltip has an unlabelled or
+repeated line no longer fails `get_attendance` and `get_attendance_window`
+with `PARSE` (#222). The parser change and its tests are in the API
+(librus-python-api#278, `tests/test_attendance.py`), with synthetic tooltips:
+the reporter's page was not seen. Before the merge, 1.16.0's and 1.16.1's
+parsers read the same live attendance page of each of the four owner logins
+and gave the same result; none of those pages has such a line.
+`release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
+150697 bytes for 37 tools (unchanged from 2.16.0).
+
 ## 2.16.0 Messages by date, API 1.16.0
 
 2.16.0 pins API 1.16.0 and adds `date_from` and `date_to` to `get_messages`
