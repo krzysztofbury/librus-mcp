@@ -4,8 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.16.1] - 2026-12-27
+
+Pins `librus-python-api==1.16.1`. The tool catalog is unchanged.
+
+Thank you, @michamalin-creator, for the report (#222).
+
+### Fixed
+
+- `get_attendance` and `get_attendance_window` no longer fail with `PARSE`
+  for a whole login when one entry's tooltip has an unexpected line (#222,
+  librus-python-api#277). A lesson topic on several lines is returned whole in
+  `topic`. Any other line without a label is kept in the entry's `metadata`
+  with an empty label, and a repeated label keeps its first value in its own
+  field and every line in `metadata`. A repeated date, lesson number or
+  excursion flag still fails.
+
 ### Changed
 
+- A line after the lesson topic whose label the server does not know is now
+  part of `topic`. It was a `metadata` entry of its own.
 - The Claude plugin pins 2.16.0, so plugin installs get `date_from` and
   `date_to` on `get_messages` (#218) and `librus-python-api` 1.16.0. Reconnect
   the assistant after updating the plugin to refresh its tool catalog.
