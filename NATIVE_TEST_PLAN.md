@@ -12,6 +12,18 @@ and gave the same result; none of those pages has such a line.
 `release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
 150697 bytes for 37 tools (unchanged from 2.16.0).
 
+## 2.16.1 release live check
+
+Authorized by the owner and run read-only on the tagged commit (v2.16.1,
+API 1.16.1) on 2026-12-27, before publication, `qualify_native.py --live` on
+the four owner logins: academic 62 passed, 4 `VIEW_DISABLED` (completed
+lessons), 6 without a reference; communication 23 passed, 1 without a sent
+reference, 4 expected unsupported; homework_history 10 passed, 2 without a
+reference; v21 95 passed, 2 expected unsupported. These are the same counts as
+for 2.16.0, and every attendance read passed on every login. No login has an
+attendance entry with an unexpected tooltip line, so that layout is covered by
+offline tests only. Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.16.0 Messages by date, API 1.16.0
 
 2.16.0 pins API 1.16.0 and adds `date_from` and `date_to` to `get_messages`
