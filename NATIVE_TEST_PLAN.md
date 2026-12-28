@@ -1120,3 +1120,5 @@ grades/attendance and one shared concurrency budget. Modern fixtures also prove
 native handoff, message paging/content consent and directory selection without
 copied upstream captures or another project's tests. Result projection tests must
 not substitute mocked API returns for that runtime path.
+
+Probe line for #226, never merged.
