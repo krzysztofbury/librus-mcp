@@ -77,7 +77,7 @@ def test_it_can_only_rerun_and_only_a_failed_same_repository_run() -> None:
     assert job_["permissions"] == {"actions": "write", "checks": "read"}
     for condition in (
         "workflow_run.conclusion == 'failure'",
-        "workflow_run.run_attempt < 3",
+        "workflow_run.run_attempt < 6",
         "head_repository.full_name == github.repository",
     ):
         assert condition in job_["if"]
