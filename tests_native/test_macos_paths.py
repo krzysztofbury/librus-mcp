@@ -18,6 +18,11 @@ needs_shell = pytest.mark.skipif(
     reason="needs bash and git",
 )
 NO_MAC = "matrix.os == 'macos-latest' && needs.changes.outputs.macos == 'skip'"
+NEEDS_MAC = "env.NO_MAC_NEEDED != 'true'"
+WINDOWS_ONLY_STEPS = {
+    "Exclude workspace and temp folders from Windows Defender",
+    "Create a ReFS Dev Drive for the Windows configuration tests",
+}
 LISTED = [
     "plugin/uv.lock",
     "plugin/.claude-plugin/plugin.json",
@@ -160,6 +165,26 @@ def test_a_failing_diff_needs_a_mac(
     assert decide(pull_request) == "macos=run\n"
 
 
+@needs_shell
+def test_the_checkout_is_deep_enough_to_read_the_list(pull_request: Path, tmp_path: Path) -> None:
+    write(pull_request, "AGENTS.md", "changed fixture\n")
+    commit_and_merge(pull_request)
+    checkout = jobs()["changes"]["steps"][0]
+    assert checkout["uses"].startswith("actions/checkout@")
+    action_default = "1"
+    depth = checkout["with"].get("fetch-depth", action_default)
+    fetched = tmp_path / "fetched"
+    git(tmp_path, "clone", "--quiet", f"--depth={depth}", pull_request.as_uri(), str(fetched))
+    assert decide(fetched) == "macos=skip\n"
+
+
+def test_the_decision_reaches_the_wheel_job() -> None:
+    changes = jobs()["changes"]
+    assert changes["if"] == "github.event_name == 'pull_request'"
+    assert changes["outputs"] == {"macos": "${{ steps.decide.outputs.macos }}"}
+    assert jobs()["compatibility"]["needs"] == "changes"
+
+
 def test_the_required_check_reports_with_or_without_a_mac() -> None:
     wheel = jobs()["compatibility"]
     assert wheel["name"] == "Installed wheel (${{ matrix.os }})"
@@ -174,5 +199,7 @@ def test_the_stand_in_tests_nothing_and_says_so() -> None:
     assert report["if"] == "env.NO_MAC_NEEDED == 'true'"
     assert "No macOS test ran" in report["run"]
     for step in others:
-        windows_only = step.get("if") == "runner.os == 'Windows'"
-        assert windows_only or "env.NO_MAC_NEEDED != 'true'" in step["if"]
+        if step.get("name") in WINDOWS_ONLY_STEPS:
+            assert step["if"] == "runner.os == 'Windows'"
+        else:
+            assert step["if"] in (NEEDS_MAC, f"matrix.os != 'windows-11-arm' && {NEEDS_MAC}")
