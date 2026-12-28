@@ -24,9 +24,14 @@ When a release of both is needed, publish that library first, then pin it here.
 
 1. Merge the release preparation PR after CI passes on its exact head and on
    `main`. The macOS job runs on pull requests only, so a release's macOS
-   evidence is the merged PR's run (#207). A patch release of a single
-   reviewed fix may carry its version bump in the fix pull request, which saves
-   a review and CI round (librus-python-api#258). `main` requires signed
+   evidence is the merged PR's run (#207). A pull request that changes only
+   `plugin/**`, `.agents/**`, `AGENTS.md`, `DISTRIBUTION.md`,
+   `NATIVE_TEST_PLAN.md` or `CHANGELOG.md` uses no Mac: its `Installed wheel
+   (macos-latest)` check passes on Linux without testing anything, so it is no
+   macOS evidence (#226). A release PR changes `pyproject.toml` and always gets
+   the Mac. A patch release of a single reviewed fix may carry its version bump
+   in the fix pull request, which saves a review and CI round
+   (librus-python-api#258). `main` requires signed
    commits: commit with GPG (`commit.gpgsign`) and check the PR head before replacing anything,
    `gh api repos/OWNER/REPO/commits/SHA --jq .commit.verification.verified`.
    Only if it is `false`, recreate the same tree as one signed commit with the
@@ -106,10 +111,10 @@ and re-run the job; attaching the files is idempotent.
 ## Failures and recovery
 
 A CI job GitHub never started (no runner, no steps, annotated "not acquired by
-Runner") is rerun automatically by `rerun-unacquired.yml`, at most twice per
-run, when it is the only kind of failure in the run. A job that failed on a
-flake reruns with `gh run rerun ID --failed`, which keeps that run's verified
-files for 7 days. Before upload, fix a real failure and do not waive a gate. To
+Runner") is rerun automatically by `rerun-unacquired.yml`, at most five times
+per run (attempts 2 to 6), when it is the only kind of failure in the run. A job
+that failed on a flake reruns with `gh run rerun ID --failed`, which keeps that
+run's verified files for 7 days. Before upload, fix a real failure and do not waive a gate. To
 stop a release, reject the waiting approval first, since a later approval would
 publish with no release to attach to, then `gh release delete` it; the tag
 stays. A fault in the tag's own source or workflow needs a new version, because

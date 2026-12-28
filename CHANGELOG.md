@@ -9,6 +9,12 @@ All notable changes to this project will be documented in this file.
 - The Claude plugin pins 2.16.1, so plugin installs read attendance entries
   whose tooltip has an unexpected line (#222) and get `librus-python-api`
   1.16.1. The tool catalog is unchanged.
+- A pull request that changes only the Claude plugin, release records or agent
+  rules no longer waits for a Mac: its required `Installed wheel
+  (macos-latest)` check reports success from Linux without testing (#226). Any
+  other changed file, or a file list that cannot be read, still runs the full
+  macOS job. A CI job that GitHub never started is rerun up to five times
+  instead of two.
 
 ## [2.16.1] - 2026-12-27
 
