@@ -71,9 +71,52 @@ jobs:
       - name: Build package
         run: uv build --no-build-isolation
 
+  changes:
+    name: Changed paths
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.decide.outputs.macos }}
+    steps:
+      # Why: the merge commit and its parents give the exact change, with no API call.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Decide whether the change needs a Mac
+        id: decide
+        run: |
+          set -euo pipefail
+          macos=skip
+          if ! git rev-parse --quiet --verify 'HEAD^2' >/dev/null \
+            || ! paths=$(git diff --name-only --no-renames 'HEAD^1' HEAD) \
+            || [ -z "$paths" ]; then
+            macos=run
+            echo "The changed files cannot be read, so the Mac runs."
+          else
+            while IFS= read -r path; do
+              case "$path" in
+                plugin/* | .agents/* | AGENTS.md) ;;
+                DISTRIBUTION.md | NATIVE_TEST_PLAN.md | CHANGELOG.md) ;;
+                *)
+                  macos=run
+                  echo "Needs a Mac: $path"
+                  ;;
+              esac
+            done <<<"$paths"
+          fi
+          echo "Decision: $macos"
+          echo "macos=$macos" >>"$GITHUB_OUTPUT"
+
   compatibility:
     name: Installed wheel (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    # Why: a job skipped with `changes` never expands its matrix, so no required check reports.
+    if: ${{ !cancelled() }}
+    # Why: the required macOS check still has to report when no Mac is needed (#226).
+    runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.macos == 'skip' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -92,8 +135,14 @@ jobs:
             python: cpython-3.14-windows-x86_64-none
     env:
       UV_PYTHON: ${{ matrix.python }}
+      NO_MAC_NEEDED: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.macos == 'skip' }}
     steps:
+      - name: Report that no Mac is needed
+        if: env.NO_MAC_NEEDED == 'true'
+        run: echo "::notice::No macOS test ran, because every changed file is on the list in the Changed paths job."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.NO_MAC_NEEDED != 'true'
         with:
           persist-credentials: false
 
@@ -108,6 +157,7 @@ jobs:
           }
 
       - name: Install uv
+        if: env.NO_MAC_NEEDED != 'true'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # The pinned action validates each platform-specific artifact against its manifest.
@@ -116,12 +166,14 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Set up Python and install dependencies
+        if: env.NO_MAC_NEEDED != 'true'
         run: |
           uv python install "$UV_PYTHON"
           uv sync --locked
           uv run python -c "import sysconfig, lxml.etree as e; print(sysconfig.get_platform(), 'libxml2', e.LIBXML_VERSION)"
 
       - name: Build package
+        if: env.NO_MAC_NEEDED != 'true'
         run: uv build --no-build-isolation
 
       - name: Create a ReFS Dev Drive for the Windows configuration tests
@@ -132,13 +184,14 @@ jobs:
           "MCP_TEST_REFS_DIR=$root" >> $env:GITHUB_ENV
 
       - name: Verify installed wheel and MCP stdio
+        if: env.NO_MAC_NEEDED != 'true'
         run: |
           uv run python -m release_verification.verify_sdist --sdist dist --out-dir dist/from-sdist
           uv run python -m release_verification.verify_wheel dist/from-sdist --consumer-tests
 
       - name: Verify the MCP Bundle installs and starts as a host runs it
         # A host starts the bundle with uv's default Python, ARM64 there.
-        if: matrix.os != 'windows-11-arm'
+        if: matrix.os != 'windows-11-arm' && env.NO_MAC_NEEDED != 'true'
         shell: bash
         run: |
           uv run python scripts/build_mcpb.py --wheel dist/from-sdist/*.whl --out-dir dist/mcpb
