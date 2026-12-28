@@ -19,9 +19,13 @@ needs_shell = pytest.mark.skipif(
 )
 NO_MAC = "matrix.os == 'macos-latest' && needs.changes.outputs.macos == 'skip'"
 NEEDS_MAC = "env.NO_MAC_NEEDED != 'true'"
-WINDOWS_ONLY_STEPS = {
-    "Exclude workspace and temp folders from Windows Defender",
-    "Create a ReFS Dev Drive for the Windows configuration tests",
+WINDOWS_ONLY = "runner.os == 'Windows'"
+OWN_CONDITIONS = {
+    "Exclude workspace and temp folders from Windows Defender": WINDOWS_ONLY,
+    "Create a ReFS Dev Drive for the Windows configuration tests": WINDOWS_ONLY,
+    "Verify the MCP Bundle installs and starts as a host runs it": (
+        f"matrix.os != 'windows-11-arm' && {NEEDS_MAC}"
+    ),
 }
 LISTED = [
     "plugin/uv.lock",
@@ -108,6 +112,7 @@ def decide(repository: Path) -> str:
         pytest.param(LISTED, "skip", id="only-listed-files"),
         *(pytest.param([path], "skip", id=path) for path in LISTED),
         pytest.param([*LISTED, "src/new.py"], "run", id="one-unlisted-file"),
+        pytest.param(["README.md", "plugin/uv.lock"], "run", id="unlisted-before-listed"),
         pytest.param(["README.md"], "run", id="unlisted-document"),
         pytest.param(["src/AGENTS.md"], "run", id="listed-name-in-another-folder"),
         pytest.param(["src/plugin/uv.lock"], "run", id="listed-folder-deeper"),
@@ -199,7 +204,4 @@ def test_the_stand_in_tests_nothing_and_says_so() -> None:
     assert report["if"] == "env.NO_MAC_NEEDED == 'true'"
     assert "No macOS test ran" in report["run"]
     for step in others:
-        if step.get("name") in WINDOWS_ONLY_STEPS:
-            assert step["if"] == "runner.os == 'Windows'"
-        else:
-            assert step["if"] in (NEEDS_MAC, f"matrix.os != 'windows-11-arm' && {NEEDS_MAC}")
+        assert step["if"] == OWN_CONDITIONS.get(step.get("name"), NEEDS_MAC)
