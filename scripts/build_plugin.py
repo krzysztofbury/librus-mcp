@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
 MANIFEST = ".claude-plugin/plugin.json"
 PYPI = "https://pypi.org/simple"
+PYPI_FILES = "https://files.pythonhosted.org/"
 OWN = {"librus-mcp", "librus-mcp-plugin"}
 
 
@@ -73,9 +74,12 @@ dependencies = [{dependencies}
 """
 
 
+def _files(package: dict[str, Any]) -> list[dict[str, Any]]:
+    return [*package.get("wheels", []), *([package["sdist"]] if "sdist" in package else [])]
+
+
 def _hashes(package: dict[str, Any]) -> set[str]:
-    files = [*package.get("wheels", []), *([package["sdist"]] if "sdist" in package else [])]
-    return {file["hash"] for file in files}
+    return {file["hash"] for file in _files(package)}
 
 
 def check_lock(
@@ -89,6 +93,8 @@ def check_lock(
             continue
         if package.get("source", {}).get("registry") != PYPI or not package.get("wheels"):
             problems.append(f"{name} has no PyPI wheel")
+        if not all(file.get("url", "").startswith(PYPI_FILES) for file in _files(package)):
+            problems.append(f"{name} has files outside {PYPI_FILES}")
         if name in OWN:
             continue
         release = qualified.get(name)
@@ -110,8 +116,10 @@ def _fresh_lock(pyproject: str, uploaded_before: str | None) -> str:
     limit = ["--exclude-newer", uploaded_before] if uploaded_before else []
     with tempfile.TemporaryDirectory() as stage:
         (Path(stage) / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+        # Why: CI restores uv's cache from earlier runs, which could have tampered with it.
         subprocess.run(
-            ["uv", "lock", "--quiet", "--no-config", "--directory", stage, *limit], check=True
+            ["uv", "lock", "--quiet", "--no-cache", "--no-config", "--directory", stage, *limit],
+            check=True,
         )
         lock = (Path(stage) / "uv.lock").read_text(encoding="utf-8")
     if uploaded_before:
@@ -127,7 +135,10 @@ def generated_files(
     lock = _fresh_lock(pyproject, uploaded_before)
     check_lock(version, _packages(lock), qualified_lock(version))
     return {
-        MANIFEST: json.dumps(json.loads(manifest) | {"version": version}, indent=2) + "\n",
+        MANIFEST: json.dumps(
+            json.loads(manifest) | {"version": version}, indent=2, ensure_ascii=False
+        )
+        + "\n",
         "pyproject.toml": pyproject,
         "uv.lock": lock,
     }
@@ -145,7 +156,7 @@ def check_generated(plugin: Path = PLUGIN) -> None:
     The manifest's other fields are written by hand, so an edit there is not seen.
     """
     committed = {
-        name: (plugin / name).read_text(encoding="utf-8")
+        name: (plugin / name).read_text(encoding="utf-8", newline="")
         for name in (MANIFEST, "pyproject.toml", "uv.lock")
     }
     version = json.loads(committed[MANIFEST])["version"]
@@ -160,17 +171,29 @@ def check_generated(plugin: Path = PLUGIN) -> None:
 def pin(version: str) -> None:
     manifest = (PLUGIN / MANIFEST).read_text(encoding="utf-8")
     for name, text in generated_files(version, manifest).items():
-        (PLUGIN / name).write_text(text, encoding="utf-8")
+        (PLUGIN / name).write_text(text, encoding="utf-8", newline="\n")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="a librus-mcp release already tagged and on PyPI")
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument(
+        "version", nargs="?", help="a librus-mcp release already tagged and on PyPI"
+    )
+    action.add_argument(
+        "--check", action="store_true", help="compare the committed files and write nothing"
+    )
     arguments = parser.parse_args()
     try:
+        if arguments.check:
+            check_generated(PLUGIN)
+            print("plugin files are what this script writes")
+            return
         pin(arguments.version)
     except (PluginError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"plugin pin failed: {error}") from None
+        raise SystemExit(
+            f"plugin {'check' if arguments.check else 'pin'} failed: {error}"
+        ) from None
     print(f"plugin pinned to librus-mcp {arguments.version}")
 
 

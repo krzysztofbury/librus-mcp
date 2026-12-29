@@ -37,18 +37,24 @@ DIRECTORY_UV_RUN = [
     "${CLAUDE_PLUGIN_ROOT}/server.py",
 ]
 PYPI = {"registry": "https://pypi.org/simple"}
-RELEASE = {
-    "anyio": {"name": "anyio", "version": "4.0.0", "source": PYPI, "wheels": [{"hash": "a"}]},
+FILES = "https://files.pythonhosted.org/packages/"
+ANYIO = {
+    "name": "anyio",
+    "version": "4.0.0",
+    "source": PYPI,
+    "wheels": [{"url": f"{FILES}anyio.whl", "hash": "a"}],
 }
+RELEASE = {"anyio": ANYIO}
 PINNED = {
     "librus-mcp-plugin": {"name": "librus-mcp-plugin", "version": "1.0.0"},
     "librus-mcp": {
         "name": "librus-mcp",
         "version": "1.0.0",
         "source": PYPI,
-        "wheels": [{"hash": "m"}],
+        "sdist": {"url": f"{FILES}librus_mcp.tar.gz", "hash": "s"},
+        "wheels": [{"url": f"{FILES}librus_mcp.whl", "hash": "m"}],
     },
-    "anyio": {"name": "anyio", "version": "4.0.0", "source": PYPI, "wheels": [{"hash": "a"}]},
+    "anyio": ANYIO,
 }
 
 
@@ -141,9 +147,10 @@ def test_plugin_files_are_what_the_script_writes_for_their_release(pinned_plugin
         ("uv.lock", r"^sdist = .*librus_mcp-.*\n", ""),
         ("uv.lock", r"(/librus_mcp-.*\.whl\", hash = \"sha256:)....", r"\g<1>0000"),
         ("uv.lock", r'    \{ name = "librus-python-api" \},\n', ""),
-        ("uv.lock", r"https://files\.pythonhosted\.org(/.*/anyio-)", r"https://example.org\1"),
+        ("uv.lock", r"(https://files\.pythonhosted\.org/)(.*/anyio-)", r"\1other/\2"),
+        ("pyproject.toml", r"\n", "\r\n"),
     ],
-    ids=["manifest", "pin", "tool-table", "sdist", "own-hash", "dependency", "file-url"],
+    ids=["manifest", "pin", "tool-table", "sdist", "own-hash", "dependency", "file-url", "crlf"],
 )
 def test_a_hand_edit_in_a_generated_plugin_file_is_refused(
     name, pattern, replacement, pinned_plugin
@@ -154,9 +161,54 @@ def test_a_hand_edit_in_a_generated_plugin_file_is_refused(
         pattern, replacement, path.read_text(encoding="utf-8"), count=1, flags=re.MULTILINE
     )
     assert edits == 1
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="")
     with pytest.raises(module.PluginError, match=rf"writes: {re.escape(name)}$"):
         module.check_generated(pinned_plugin)
+
+
+def test_a_tampered_uv_cache_does_not_vouch_for_a_tampered_lock(
+    pinned_plugin, tmp_path, monkeypatch
+):
+    """CI restores uv's cache from earlier runs, so the expected lock must come from PyPI."""
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("UV_CACHE_DIR", str(cache))
+    subprocess.run(
+        ["uv", "lock", "--quiet", "--no-config", "--upgrade", "--directory", pinned_plugin],
+        check=True,
+    )
+    shutil.copy(PLUGIN / "uv.lock", pinned_plugin / "uv.lock")
+    packages = _toml(PLUGIN / "uv.lock")["package"]
+    url = next(p for p in packages if p["name"] == "librus-mcp")["sdist"]["url"]
+    folder = url.split("/")[-2]
+    real, foreign = f"/{folder}/".encode(), f"/{'0' * len(folder)}/".encode()
+    (index,) = cache.glob("simple-v*/pypi/librus-mcp.rkyv")
+    for path in (index, pinned_plugin / "uv.lock"):
+        assert real in path.read_bytes()
+        path.write_bytes(path.read_bytes().replace(real, foreign))
+    module = _build_plugin()
+    with pytest.raises(module.PluginError, match=r"writes: uv\.lock$"):
+        module.check_generated(pinned_plugin)
+
+
+def test_a_polish_letter_in_a_hand_written_manifest_field_is_accepted(pinned_plugin):
+    path = pinned_plugin / ".claude-plugin/plugin.json"
+    text = path.read_text(encoding="utf-8")
+    assert "school gradebook" in text
+    path.write_text(text.replace("school gradebook", "dziennik szkoły"), encoding="utf-8")
+    _build_plugin().check_generated(pinned_plugin)
+
+
+def test_the_check_command_fails_on_a_hand_edit_and_writes_nothing(pinned_plugin, monkeypatch):
+    module = _build_plugin()
+    monkeypatch.setattr(module, "PLUGIN", pinned_plugin)
+    monkeypatch.setattr("sys.argv", ["build_plugin.py", "--check"])
+    module.main()
+    path = pinned_plugin / "pyproject.toml"
+    edited = path.read_text(encoding="utf-8") + "\n[tool.uv]\n"
+    path.write_text(edited, encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"writes: pyproject\.toml$"):
+        module.main()
+    assert path.read_text(encoding="utf-8") == edited
 
 
 def test_files_uploaded_after_the_release_are_not_compared(pinned_plugin):
@@ -182,13 +234,31 @@ def test_a_qualified_plugin_lock_passes():
     [
         (lambda lock: lock["librus-mcp"].update(version="0.9.0"), "does not pin librus-mcp 1.0.0"),
         (lambda lock: lock["anyio"].update(version="4.1.0"), "anyio 4.1.0 differs"),
-        (lambda lock: lock["anyio"]["wheels"].append({"hash": "x"}), "did not qualify"),
+        (
+            lambda lock: lock["anyio"]["wheels"].append({"url": f"{FILES}x.whl", "hash": "x"}),
+            "did not qualify",
+        ),
         (lambda lock: lock["anyio"].update(wheels=[]), "anyio has no PyPI wheel"),
         (lambda lock: lock["anyio"].update(source={"registry": "https://mirror"}), "no PyPI"),
         (
             lambda lock: lock.update(idna={**lock["anyio"], "name": "idna"}),
             "idna is not in the release lock",
         ),
+        (
+            lambda lock: lock["librus-mcp"]["wheels"][0].update(url="https://example.org/m.whl"),
+            "librus-mcp has files outside",
+        ),
+        (
+            lambda lock: lock["librus-mcp"]["sdist"].update(url="https://example.org/m.tar.gz"),
+            "librus-mcp has files outside",
+        ),
+        (
+            lambda lock: lock["anyio"]["wheels"].append(
+                {"url": "https://files.pythonhosted.org.example.org/a.whl", "hash": "a"}
+            ),
+            "anyio has files outside",
+        ),
+        (lambda lock: lock["anyio"]["wheels"][0].pop("url"), "anyio has files outside"),
     ],
 )
 def test_a_plugin_lock_the_release_did_not_qualify_is_refused(change, reason):

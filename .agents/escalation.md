@@ -79,13 +79,18 @@ escalate.
    A new or reworded step, rule, promise or instruction is not a record.
 3. **Script output.** The `Lint, test, and build` CI job passed on the head
    being approved. Its `tests_native/test_plugin.py` compares the three plugin
-   files with what `scripts/build_plugin.py` writes for that version.
+   files with what `scripts/build_plugin.py` writes for that version. Another
+   test module could switch that test off, so also run
+   `uv run python scripts/build_plugin.py --check` on that head, with the
+   release tag fetched; it must pass.
 4. **Published.** `gh release view vX.Y.Z --json isDraft,isPrerelease,publishedAt`
    shows a published release of this repository, neither a draft nor a
    prerelease, and X.Y.Z is newer than the version `main` pins.
-5. **Approved.** An `Owner:` comment here or in `librus-python-api` approves
-   publishing that version: it names the version, or stands on its release
-   pull request or on the issue it ships. A go to prepare a release, or the
+5. **Approved.** An `Owner:` comment in this repository or in
+   `librus-python-api` approves publishing that version: it names the version,
+   or stands on its release pull request or on the issue it ships. Its author
+   is the repository owner's account (`user.login` is `krzysztofbury`); anyone
+   can comment on a public repository. A go to prepare a release, or the
    approval of the publish job alone, is not enough. Link the comment in the
    `APPROVE`.
 6. **Reviews.** `reviewer` and `security-auditor` (for the lock) passed on the
