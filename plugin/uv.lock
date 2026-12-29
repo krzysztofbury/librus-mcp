@@ -332,7 +332,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.16.1"
+version = "2.16.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "librus-python-api" },
@@ -341,14 +341,14 @@ dependencies = [
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0e/7f/456fb60e2b1012e618b670453d5718597b4aa3ee99e87c1f33ac65af8052/librus_mcp-2.16.1.tar.gz", hash = "sha256:2a08fbde0369e1564219ca7090ba4fe73d0cd96cedb0d158eda47d71975588d7", size = 319804, upload-time = "2026-12-27T17:01:31.169Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dd/2c/b5846ea333f14883975d33e8791fce7d701abff89a803c59ed8dce12299c/librus_mcp-2.16.2.tar.gz", hash = "sha256:7eb9cbc75f1738ecba2e0c85fc64e1ad1d06a437f25887c874e0546d0b98672f", size = 328793, upload-time = "2026-12-29T19:19:27.809Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c6/dc/29c07efe4d5cfc81264bae780505c7bad6e9bcb20eaf7ea84cb7afbff163/librus_mcp-2.16.1-py3-none-any.whl", hash = "sha256:58cb5473b2ca73da0074716a92a56aedcbf7d991b686045b41c3a17c97619c7b", size = 75026, upload-time = "2026-12-27T17:01:29.574Z" },
+    { url = "https://files.pythonhosted.org/packages/87/1a/f9b52243af4556c9dc00dad87a46f6f92087292547d91dde421626ecedf6/librus_mcp-2.16.2-py3-none-any.whl", hash = "sha256:6119c2059ed277781d7e6394addbd7465fb6f14fcdddd63cbd91b4ccce679035", size = 75098, upload-time = "2026-12-29T19:19:26.283Z" },
 ]
 
 [[package]]
 name = "librus-mcp-plugin"
-version = "2.16.1"
+version = "2.16.2"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohappyeyeballs" },
@@ -413,11 +413,11 @@ requires-dist = [
     { name = "idna", specifier = "==3.19" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "jsonschema-specifications", specifier = "==2025.9.1" },
-    { name = "librus-mcp", specifier = "==2.16.1" },
-    { name = "librus-python-api", specifier = "==1.16.1" },
+    { name = "librus-mcp", specifier = "==2.16.2" },
+    { name = "librus-python-api", specifier = "==1.16.2" },
     { name = "lxml", specifier = "==6.2.1" },
-    { name = "mcp", specifier = "==2.3.0" },
-    { name = "mcp-types", specifier = "==2.3.0" },
+    { name = "mcp", specifier = "==2.4.0" },
+    { name = "mcp-types", specifier = "==2.4.0" },
     { name = "multidict", specifier = "==6.9.1" },
     { name = "opentelemetry-api", specifier = "==1.45.2" },
     { name = "propcache", specifier = "==0.5.2" },
@@ -435,13 +435,13 @@ requires-dist = [
     { name = "typing-extensions", specifier = "==4.16.0" },
     { name = "typing-inspection", specifier = "==0.4.4" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = "==2026.5" },
-    { name = "uvicorn", specifier = "==0.57.0" },
+    { name = "uvicorn", specifier = "==0.58.0" },
     { name = "yarl", specifier = "==1.25.1" },
 ]
 
 [[package]]
 name = "librus-python-api"
-version = "1.16.1"
+version = "1.16.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -451,9 +451,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/cd/9c7808d1e1c7c427692a2917a1cc6264318fd3c3b9d1c1ea87debcc63b62/librus_python_api-1.16.1.tar.gz", hash = "sha256:1bf0880cab6ffacad497c89ebb6c492a972f00ffeeb3b2a3dafe0a5f4b9c60c1", size = 384474, upload-time = "2026-12-27T16:39:23.674Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ca/b7/a2da7ca967481733f024686fd1940c4e58c5cdead0a0d9a7b5ffb098c611/librus_python_api-1.16.2.tar.gz", hash = "sha256:4eb5fa2cc6825059d4580070633b8ac5c761b1be27682343729d9b1e6e4b835f", size = 385367, upload-time = "2026-12-29T17:56:56.863Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/65/425ae8154631a6409cf7f41949bc8c557149af6d4f3e0c1d709964352bfb/librus_python_api-1.16.1-py3-none-any.whl", hash = "sha256:3b9a11619152c5d4d29897a8f074ef3ffb10692d874405ce1284a0ba5b014601", size = 201190, upload-time = "2026-12-27T16:39:22.271Z" },
+    { url = "https://files.pythonhosted.org/packages/44/8b/d7741dd493c8839c7981ccb253dd01c559daccf4d106217b77adbbab5403/librus_python_api-1.16.2-py3-none-any.whl", hash = "sha256:7018d0355288cdfed2a8686061c63193a94e9063d11f4679e58eb9a94d509796", size = 201585, upload-time = "2026-12-29T17:56:55.492Z" },
 ]
 
 [[package]]
@@ -502,7 +502,7 @@ wheels = [
 
 [[package]]
 name = "mcp"
-version = "2.3.0"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -520,22 +520,22 @@ dependencies = [
     { name = "typing-inspection" },
     { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9d/8d/e0d339616f4810e9051d4aba6887afab289ab1f81875fe908b606cdfd0e3/mcp-2.3.0.tar.gz", hash = "sha256:8b147a50441cf059dc88c684e0aeed3687f0aa0f39c6cde7b90330effd2b34d8", size = 4171955, upload-time = "2026-10-02T22:06:56.091Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/05/35f6937746fb272bafd1b0b2cabf497babadfec71c3e6bbbff812aa387a0/mcp-2.4.0.tar.gz", hash = "sha256:d34b032a711ba9228d8e313bdb5d3c47faaeee5e8af0a837e232e6aeb8e126bf", size = 5013946, upload-time = "2026-12-18T23:43:55.919Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/20/d7/4a2878f128df729db3ca04e71bfce26405cc2e0c9ebe19c592feeb4c61b9/mcp-2.3.0-py3-none-any.whl", hash = "sha256:dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377", size = 368664, upload-time = "2026-10-02T22:06:52.119Z" },
+    { url = "https://files.pythonhosted.org/packages/46/42/90d1c636f34f05596c35acbc32065f0858de7d4aa266a73c4048e15fbff3/mcp-2.4.0-py3-none-any.whl", hash = "sha256:17eaeb940d1f8e379b9fd18af621f33cfcafc6928a17b28bfe51285c58565875", size = 513392, upload-time = "2026-12-18T23:43:52.174Z" },
 ]
 
 [[package]]
 name = "mcp-types"
-version = "2.3.0"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9e/2d/7c251e34207f6c51000312fc8839111ac45cfe02023f90b44e7f1051dd8e/mcp_types-2.3.0.tar.gz", hash = "sha256:d1e46549edb35ee19a94940fcee6d1addd7e589ab7ea92dda83f5d84781fc362", size = 65898, upload-time = "2026-10-02T22:06:57.863Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f1/25/ece32408c8088058c25293bf89f440b94365a235cff0fd826470eaad782d/mcp_types-2.4.0.tar.gz", hash = "sha256:e4894e2cdea74d676929e7a79d18f48651d4d550be9ef2a4f56287493f8aad53", size = 66561, upload-time = "2026-12-18T23:43:58.551Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/48/32583066b155bb5d4507e7887dc88ee23118cc4de8e2a12870c49719e2a8/mcp_types-2.3.0-py3-none-any.whl", hash = "sha256:968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d", size = 69108, upload-time = "2026-10-02T22:06:54.099Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/05/be50b2e8ee105ed4b414db224b3c27dff371275c4f8c403def8ddefb7b40/mcp_types-2.4.0-py3-none-any.whl", hash = "sha256:d1506a9032d6f94fb3b7adaf00cd63315e7c73e7c19a43bbb1f22634daf48c7d", size = 69805, upload-time = "2026-12-18T23:43:53.91Z" },
 ]
 
 [[package]]
@@ -860,15 +860,15 @@ wheels = [
 
 [[package]]
 name = "uvicorn"
-version = "0.57.0"
+version = "0.58.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "h11" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/3c/8c3871968aa2fd6ecbc8c446ac285bff7f370ffa2c7d0d83c92ef822e6d7/uvicorn-0.57.0.tar.gz", hash = "sha256:f5e31b22f98a13f276241bfc971f639e6fc97b7e34019d9056f99e9eeac3f276", size = 118937, upload-time = "2026-12-14T12:57:29.15Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/8f/89bff6f7703a2663a234374ee3ae9ec6b99815cb4cfbec2b9f78f781b749/uvicorn-0.58.0.tar.gz", hash = "sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f", size = 119380, upload-time = "2026-12-16T10:15:27.532Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/52/10/be7ba43079ce8f0d73c4b33a084dcec26e8d99b1ca898158ccbf033e70fd/uvicorn-0.57.0-py3-none-any.whl", hash = "sha256:b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374", size = 89545, upload-time = "2026-12-14T12:57:27.763Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl", hash = "sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e", size = 89603, upload-time = "2026-12-16T10:15:26.102Z" },
 ]
 
 [[package]]

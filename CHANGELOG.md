@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude plugin pins 2.16.2, so plugin installs get `librus-python-api`
+  1.16.2 with its Windows save fix (librus-python-api#286), `mcp` and
+  `mcp-types` 2.4.0 and `uvicorn` 0.58.0. The tool catalog is unchanged.
+
 ## [2.16.2] - 2026-12-29
 
 Pins `librus-python-api==1.16.2`. The tool catalog is unchanged.

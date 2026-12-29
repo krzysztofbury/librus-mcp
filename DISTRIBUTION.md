@@ -277,6 +277,18 @@ archive) on all four, and `get_justifications` `UNSUPPORTED_CAPABILITY` on the
 two student logins, all reported as unavailable; 82 operation lines with
 `status=200`. The image was not run locally; CI ran it over stdio and HTTP.
 
+After the 2.16.2 publication on 2026-12-29, on Linux: the release run passed
+its verify, PyPI, image and MCP Registry jobs on its first attempt; `uvx
+--refresh --python 3.14 librus-mcp==2.16.2 --version` ran; the attached wheel
+and sdist match `SHA256SUMS` and the files on PyPI; `verify_mcpb` on the
+downloaded bundle passed (33 tools); `verify_image` on the pulled
+`ghcr.io/krzysztofbury/librus-mcp:2.16.2` passed (stdio and HTTP), and the
+image holds `librus-python-api` 1.16.2, `mcp` and `mcp-types` 2.4.0 and
+`uvicorn` 0.58.0; and the MCP Registry lists 2.16.2 with its PyPI, image and
+bundle packages, and lists the bundle's SHA-256. No `check-tools` run from the
+published package is recorded for this release; its native live qualification
+is in NATIVE_TEST_PLAN.md.
+
 After the 2.16.1 publication on 2026-12-27, on Linux: the release run passed
 its verify, PyPI, image and MCP Registry jobs; `uvx --refresh --python 3.14
 librus-mcp==2.16.1 --version` ran; the attached wheel and sdist match
