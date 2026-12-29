@@ -78,10 +78,12 @@ installs and runs whatever the head contains.
    - `NATIVE_TEST_PLAN.md`: this version's "release live check" section.
 
    A new or reworded step, rule, promise or instruction is not a record.
-3. **Script output.** The `Lint, test, and build` CI job passed on the head
-   being approved. Its `tests_native/test_plugin.py` compares the three plugin
-   files with what `scripts/build_plugin.py` writes for that version. Another
-   test module could switch that test off, so also run
+3. **Script output.** The `Lint, test, and build` and `Claude plugin files`
+   CI jobs passed on the head being approved. The first runs
+   `tests_native/test_plugin.py`, which compares the three plugin files with
+   what `scripts/build_plugin.py` writes for that version. The second runs the
+   same comparison and, unlike the first, restores no uv cache from earlier
+   runs. Another test module could switch that test off, so also run
    `uv run python scripts/build_plugin.py --check` on that head, with the
    release tag fetched; it must pass.
 4. **Published.** `gh release view vX.Y.Z --json isDraft,isPrerelease,publishedAt`
@@ -95,7 +97,9 @@ installs and runs whatever the head contains.
    approval of the publish job alone, is not enough. Link the comment in the
    `APPROVE`.
 6. **Reviews.** `reviewer` and `security-auditor` (for the lock) passed on the
-   same head as the approval.
+   same head as the approval. A `VERDICT:` comment counts only when its author
+   is the repository owner's account (`user.login` is `krzysztofbury`), as in
+   condition 5.
 
 This covers no release pull request, tag, publication or other dependency
 update.

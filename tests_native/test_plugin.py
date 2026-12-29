@@ -127,12 +127,30 @@ def test_plugin_project_pins_one_release_without_tool_tables():
     assert project["project"]["requires-python"] == "==3.14.*"
 
 
+def _copy_plugin(folder):
+    """Without `.venv`: `uv` may leave one in a checkout, and a test plants its own."""
+    ignore = shutil.ignore_patterns(".venv")
+    return Path(shutil.copytree(PLUGIN, folder / "plugin", ignore=ignore))
+
+
 @pytest.fixture
 def pinned_plugin(tmp_path):
     """A copy of the plugin; CI fetches the release tag it pins (ci.yml) and reaches PyPI."""
     if not os.environ.get("PLUGIN_TAG_REQUIRED"):
         pytest.skip("needs the release tag and PyPI: set PLUGIN_TAG_REQUIRED=1")
-    return Path(shutil.copytree(PLUGIN, tmp_path / "plugin"))
+    return _copy_plugin(tmp_path)
+
+
+def test_a_venv_in_the_checkouts_plugin_folder_stays_out_of_the_copy(
+    request, tmp_path, monkeypatch
+):
+    """`uv` leaves one there, and a test plants its own in the copy."""
+    checkout = tmp_path / "checkout"
+    (checkout / ".venv/bin").mkdir(parents=True)
+    (checkout / ".venv/bin/python").write_text("", encoding="utf-8")
+    monkeypatch.setitem(globals(), "PLUGIN", checkout)
+    monkeypatch.setenv("PLUGIN_TAG_REQUIRED", "1")
+    assert not (request.getfixturevalue("pinned_plugin") / ".venv").exists()
 
 
 def test_plugin_files_are_what_the_script_writes_for_their_release(pinned_plugin):
@@ -263,7 +281,7 @@ def test_a_version_that_is_no_release_number_never_reaches_git_or_uv(
     version, tmp_path, monkeypatch
 ):
     """Git resolves `v2.16.1^{/.}` to a commit, and the rest of the text would become TOML."""
-    plugin = Path(shutil.copytree(PLUGIN, tmp_path / "plugin"))
+    plugin = _copy_plugin(tmp_path)
     manifest = plugin / ".claude-plugin/plugin.json"
     fields = json.loads(manifest.read_text(encoding="utf-8")) | {"version": version}
     manifest.write_text(json.dumps(fields), encoding="utf-8")
@@ -279,7 +297,12 @@ def test_a_tampered_uv_cache_does_not_vouch_for_a_tampered_lock(
     """CI restores uv's cache from earlier runs, so the expected lock must come from PyPI."""
     cache = tmp_path / "cache"
     monkeypatch.setenv("UV_CACHE_DIR", str(cache))
-    _fill_uv_cache_for(pinned_plugin, tmp_path / "own")
+    ran = tmp_path / "ran"
+    _plant_venv(pinned_plugin, ran)
+    try:
+        _fill_uv_cache_for(pinned_plugin, tmp_path / "own")
+    finally:
+        assert not ran.exists(), "the cache was filled from the pull request's plugin folder"
     packages = _toml(PLUGIN / "uv.lock")["package"]
     url = next(p for p in packages if p["name"] == "librus-mcp")["sdist"]["url"]
     folder = url.split("/")[-2]
