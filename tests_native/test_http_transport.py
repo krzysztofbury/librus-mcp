@@ -1,5 +1,6 @@
 """Self-hosted streamable HTTP: bearer token on every request, real runtime behind it."""
 
+import json
 import os
 import sys
 
@@ -274,6 +275,64 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
                             assert not grades.is_error, grades
                             assert grades.structured_content["items"][0]["raw"] == "4+"
                 assert wire.logins == {login: 1 for _, login in accounts}
+            finally:
+                process.terminate()
+
+
+# Why: stubs make uvicorn's "auto" see the optional packages that CI does not install.
+OTHER_PACKAGES = """import asyncio, sys, types
+def _stub(name, **members):
+    sys.modules[name] = types.ModuleType(name)
+    sys.modules[name].__dict__.update(members)
+class _Parser(asyncio.Protocol): pass
+class _Loop(asyncio.SelectorEventLoop): pass
+for _name in ("zttp", "httptools", "zuvloop", "uvloop", "websockets", "wsproto"):
+    _stub(_name)
+_stub("uvicorn.protocols.http.zttp_impl", ZttpProtocol=_Parser)
+_stub("uvicorn.protocols.http.httptools_impl", HttpToolsProtocol=_Parser)
+_stub("uvicorn.loops.zuvloop", zuvloop_loop_factory=lambda use_subprocess: _Loop)
+_stub("uvicorn.loops.uvloop", uvloop_loop_factory=lambda use_subprocess: _Loop)
+_stub("uvicorn.protocols.websockets.websockets_sansio_impl", WebSocketsSansIOProtocol=_Parser)
+"""
+
+# Why: applied before REPORT_PORT, so the choices are on disk when the port appears.
+REPORT_CHOICES = """import asyncio, json, pathlib, uvicorn
+_plain_startup = uvicorn.Server.startup
+async def _recording_startup(self, sockets=None):
+    await _plain_startup(self, sockets=sockets)
+    ws = self.config.ws_protocol_class
+    pathlib.Path({choices_file!r}).write_text(json.dumps([
+        self.config.http_protocol_class.__name__,
+        type(asyncio.get_running_loop()).__module__.split(".")[0],
+        None if ws is None else ws.__name__,
+    ]))
+uvicorn.Server.startup = _recording_startup
+"""
+
+
+@pytest.mark.asyncio
+async def test_http_ignores_other_installed_parsers_and_event_loops(tmp_path):
+    port_file = tmp_path / "port"
+    choices_file = tmp_path / "choices"
+    async with Wire().serve() as wire:
+        parameters = server_process(
+            wire.origin,
+            [("first", "login-1")],
+            state_dir=tmp_path / "state",
+            serve=OTHER_PACKAGES
+            + REPORT_CHOICES.format(choices_file=str(choices_file))
+            + REPORT_PORT.format(port_file=str(port_file))
+            + "from librus_mcp.http_transport import serve_http\n"
+            "serve_http(server, load_config(), host='127.0.0.1', port=0, "
+            f"token={TOKEN.encode()!r})",
+        )
+        async with await anyio.open_process(
+            [sys.executable, "-c", parameters.args[1]], cwd=REPOSITORY, env=parameters.env
+        ) as process:
+            try:
+                with anyio.fail_after(30):
+                    await bound_port(process, port_file)
+                assert json.loads(choices_file.read_text()) == ["H11Protocol", "asyncio", None]
             finally:
                 process.terminate()
 

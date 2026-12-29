@@ -15,6 +15,14 @@ All notable changes to this project will be documented in this file.
   other changed file, or a file list that cannot be read, still runs the full
   macOS job. A CI job that GitHub never started is rerun up to five times
   instead of two.
+- The self-hosted HTTP transport always uses `uvicorn` with h11 and asyncio,
+  and no WebSocket library, whatever else is installed (#230). `uvicorn` picked
+  `zttp` or `httptools`, `zuvloop` or `uvloop`, and `websockets` or `wsproto`
+  when it could import them, so an install next to other packages could read a
+  request with untested code before the token check. The locked Docker image and
+  desktop bundle contain none of these packages and behave as before. Where
+  `websockets` or `wsproto` was installed, a WebSocket upgrade was refused with
+  403; it is now handled as a plain HTTP request and gets 401 without the token.
 
 ## [2.16.1] - 2026-12-27
 
