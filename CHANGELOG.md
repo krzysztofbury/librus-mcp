@@ -15,6 +15,9 @@ All notable changes to this project will be documented in this file.
   other changed file, or a file list that cannot be read, still runs the full
   macOS job. A CI job that GitHub never started is rerun up to five times
   instead of two.
+- CI compares the Claude plugin's generated files with what
+  `scripts/build_plugin.py` writes for the release they pin, so a hand edit in
+  `plugin/pyproject.toml` or `plugin/uv.lock` fails (#227).
 - The self-hosted HTTP transport always uses `uvicorn` with h11 and asyncio,
   and no WebSocket library, whatever else is installed (#230). `uvicorn` picked
   `zttp` or `httptools`, `zuvloop` or `uvloop`, and `websockets` or `wsproto`
