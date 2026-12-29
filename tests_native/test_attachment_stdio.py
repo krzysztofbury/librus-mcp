@@ -5,7 +5,6 @@ import hashlib
 import os
 from pathlib import Path
 
-import anyio
 import pytest
 from librus_python_api.exceptions import ErrorKind, LibrusError
 from librus_python_api.files import PublishedAttachment
@@ -14,6 +13,7 @@ from mcp.client.stdio import stdio_client
 from mcp.shared.exceptions import MCPError
 
 from librus_mcp.resources import AttachmentResources
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -35,7 +35,7 @@ async def test_download_namespace_follows_the_reference_unless_the_file_flag_is_
             features={"attachments": True},
             download_dir=tmp_path / "downloads",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 listed = await session.call_tool(
@@ -93,7 +93,7 @@ async def test_download_uses_the_archive_namespace_reported_by_message_content(t
             features={"attachments": True},
             download_dir=tmp_path / "downloads",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 listed = await session.call_tool(
@@ -135,7 +135,7 @@ async def test_native_publication_binding_resource_restart_and_failed_download(t
             features={"attachments": True},
             download_dir=tmp_path / "downloads",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 templates = (await session.list_resource_templates()).resource_templates
@@ -251,7 +251,7 @@ AttachmentResources.snapshot = unavailable
             download_dir=tmp_path / "downloads",
             setup_script=setup,
         )
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 messages = await session.call_tool(

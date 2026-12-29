@@ -16,6 +16,7 @@ from mcp.types import (
 )
 
 from librus_mcp.send_tools import ask_user_to_approve
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -64,7 +65,7 @@ async def test_preview_binding_claim_outcome_and_restart_never_replays_send(
             features={"send_message": True},
             state_dir=tmp_path / "state",
         )
-        with anyio.fail_after(45):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 message = await discover_message(session)
@@ -165,7 +166,7 @@ async def test_cancel_after_send_dispatch_keeps_uncertainty_and_never_resubmits(
             features={"send_message": True},
             state_dir=tmp_path / "state",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 arguments = {"account_alias": "sender", "message": await discover_message(session)}
@@ -221,7 +222,7 @@ PersistenceStore.execute_send = unavailable
             state_dir=tmp_path / "state",
             setup_script=setup,
         )
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 arguments = {"account_alias": "sender", "message": await discover_message(session)}
@@ -261,7 +262,7 @@ PersistenceStore.send_outcome = flaky
             state_dir=tmp_path / "state",
             setup_script=setup,
         )
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 arguments = {"account_alias": "sender", "message": await discover_message(session)}
@@ -327,7 +328,7 @@ async def test_a_client_with_forms_sends_only_what_the_person_approves_there(
             features={"send_message": True},
             state_dir=tmp_path / "state",
         )
-        with anyio.fail_after(45):
+        with fail_if_hung():
             async with (
                 stdio_client(process) as streams,
                 ClientSession(*streams, elicitation_callback=person) as session,

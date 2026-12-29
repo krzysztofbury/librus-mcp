@@ -2,11 +2,11 @@
 
 import sys
 
-import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
@@ -17,7 +17,7 @@ from tests_native.wire import Wire
 @pytest.mark.parametrize("backend", ["modern", "legacy"])
 async def test_paging_content_consent_directory_and_context_binding(backend):
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(
@@ -151,7 +151,7 @@ async def test_paging_content_consent_directory_and_context_binding(backend):
 @pytest.mark.asyncio
 async def test_mark_read_consent_mode_requires_an_explicit_true():
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(

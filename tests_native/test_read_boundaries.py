@@ -2,11 +2,11 @@
 
 import sys
 
-import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
@@ -16,7 +16,7 @@ from tests_native.wire import Wire
 @pytest.mark.asyncio
 async def test_window_cursor_rejects_wrong_query_account_and_changed_source():
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("first", "login"), ("second", "other")]),
@@ -68,7 +68,7 @@ async def test_window_cursor_rejects_wrong_query_account_and_changed_source():
 @pytest.mark.asyncio
 async def test_reference_backend_context_and_mark_read_guards_are_preflight_only():
     async with Wire().serve() as wire:
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("account", "login")]), errlog=sys.stderr
@@ -138,7 +138,7 @@ async def test_reference_backend_context_and_mark_read_guards_are_preflight_only
 @pytest.mark.asyncio
 async def test_shared_host_budget_cannot_be_reset_by_another_tool_call():
     async with Wire().serve() as wire:
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("account", "login")], budget_requests=1),
@@ -156,7 +156,7 @@ async def test_shared_host_budget_cannot_be_reset_by_another_tool_call():
 @pytest.mark.asyncio
 async def test_invalid_calendar_date_and_collection_inputs_never_authenticate():
     async with Wire().serve() as wire:
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("account", "login")]), errlog=sys.stderr
@@ -186,7 +186,7 @@ async def test_invalid_calendar_date_and_collection_inputs_never_authenticate():
 @pytest.mark.asyncio
 async def test_whole_grade_and_attendance_reads_are_paged_with_bound_cursors():
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("first", "login")]), errlog=sys.stderr
@@ -236,7 +236,7 @@ async def test_announcements_at_the_api_text_maximum_are_returned_page_by_page()
     wire = Wire()
     wire.announcements = notices
     async with wire.serve():
-        with anyio.fail_after(60):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("first", "login"), ("second", "other")]),

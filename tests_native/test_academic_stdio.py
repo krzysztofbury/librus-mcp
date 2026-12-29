@@ -1,10 +1,10 @@
 """Ordinary family projections through real native contracts and MCP serialization."""
 
-import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
+from tests_native.deadlines import fail_if_hung
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -13,7 +13,7 @@ from tests_native.wire import Wire
 @pytest.mark.asyncio
 async def test_remaining_academic_families_preserve_native_values_and_bound_references():
     async with Wire().serve() as wire:
-        with anyio.fail_after(45):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("account", "71"), ("other", "72")])

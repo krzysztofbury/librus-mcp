@@ -14,6 +14,7 @@ from mcp.types import ElicitResult
 from librus_mcp.cli import main
 from librus_mcp.config import ConfigError
 from librus_mcp.http_transport import BearerTokenMiddleware, load_token
+from tests_native.deadlines import HANG_SECONDS, fail_if_hung
 from tests_native.errors import closed
 from tests_native.test_native_stdio import REPOSITORY, server_process
 from tests_native.test_send_stdio import call_answering, discover_message
@@ -230,10 +231,10 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
             [sys.executable, "-c", script], cwd=REPOSITORY, env=parameters.env
         ) as process:
             try:
-                with anyio.fail_after(30):
+                with fail_if_hung():
                     url = f"http://127.0.0.1:{await bound_port(process, port_file)}/mcp"
                     # Why: the consumer suite points proxy variables at a dead port.
-                    async with httpx2.AsyncClient(trust_env=False) as probe:
+                    async with httpx2.AsyncClient(timeout=HANG_SECONDS, trust_env=False) as probe:
                         while True:
                             try:
                                 refused = await probe.post(url, json={})
@@ -254,9 +255,11 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
                         assert oversized.status_code == 413
                 assert wire.calls == []
                 client = httpx2.AsyncClient(
-                    headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30, trust_env=False
+                    headers={"Authorization": f"Bearer {TOKEN}"},
+                    timeout=HANG_SECONDS,
+                    trust_env=False,
                 )
-                with anyio.fail_after(30):
+                with fail_if_hung():
                     async with (
                         client,
                         streamable_http_client(url, http_client=client) as streams,
@@ -330,7 +333,7 @@ async def test_http_ignores_other_installed_parsers_loops_and_websocket_librarie
             [sys.executable, "-c", parameters.args[1]], cwd=REPOSITORY, env=parameters.env
         ) as process:
             try:
-                with anyio.fail_after(30):
+                with fail_if_hung():
                     await bound_port(process, port_file)
                 assert json.loads(choices_file.read_text()) == ["H11Protocol", "asyncio", None]
             finally:
@@ -368,10 +371,12 @@ async def test_over_http_only_a_2026_07_28_client_is_asked_to_approve_a_send(
             [sys.executable, "-c", parameters.args[1]], cwd=REPOSITORY, env=parameters.env
         ) as process:
             try:
-                with anyio.fail_after(45):
+                with fail_if_hung():
                     url = f"http://127.0.0.1:{await bound_port(process, port_file)}/mcp"
                     client = httpx2.AsyncClient(
-                        headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30, trust_env=False
+                        headers={"Authorization": f"Bearer {TOKEN}"},
+                        timeout=HANG_SECONDS,
+                        trust_env=False,
                     )
                     async with (
                         client,

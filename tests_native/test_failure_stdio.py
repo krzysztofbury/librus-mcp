@@ -3,7 +3,6 @@
 import json
 from html import escape
 
-import anyio
 import pytest
 from aiohttp import web
 from librus_python_api import MessagingBackend
@@ -12,6 +11,7 @@ from mcp.client.stdio import stdio_client
 
 from librus_mcp.cli import main
 from librus_mcp.server import error_detail
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.test_native_stdio import server_process
 from tests_native.wire import Wire
@@ -45,7 +45,7 @@ async def test_a_parse_failure_names_its_site_without_school_data(tmp_path, diag
         process = server_process(wire.origin, [(ALIAS, "71")])
         if diagnose:
             process.env["LIBRUS_MCP_DIAGNOSE_FAILURES"] = "1"
-        with anyio.fail_after(30), stderr_path.open("w") as errlog:
+        with fail_if_hung(), stderr_path.open("w") as errlog:
             async with (
                 stdio_client(process, errlog=errlog) as streams,
                 ClientSession(*streams) as session,
@@ -194,7 +194,7 @@ async def test_check_tools_reports_a_schema_mismatch_without_values(tmp_path, mo
     async with Wire().serve() as wire:
         wire.points = True
         tools = ("get_grades", "get_grades_window", "get_final_grades")
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert await check_tools(
                 _wire_server(wire.origin, tmp_path), [(ALIAS, MODERN)], tools, lines.append
             )
@@ -215,7 +215,7 @@ async def test_check_tools_reports_a_schema_mismatch_without_values(tmp_path, mo
 
         monkeypatch.setattr(module.NativeServer, "list_tools", stale)
         lines.clear()
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert not await check_tools(
                 _wire_server(wire.origin, tmp_path),
                 [(ALIAS, MODERN)],
@@ -234,7 +234,7 @@ async def test_operation_log_lists_each_librus_read_without_logins(tmp_path):
     async with BrokenTooltipWire().serve() as wire:
         process = server_process(wire.origin, [(ALIAS, "71")])
         process.env["LIBRUS_MCP_LOG_OPERATIONS"] = "1"
-        with anyio.fail_after(30), stderr_path.open("w") as errlog:
+        with fail_if_hung(), stderr_path.open("w") as errlog:
             async with (
                 stdio_client(process, errlog=errlog) as streams,
                 ClientSession(*streams) as session,

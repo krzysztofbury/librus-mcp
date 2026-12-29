@@ -5,7 +5,6 @@ import json
 import os
 from functools import partial
 
-import anyio
 import pytest
 from librus_python_api import ConnectionSettings, LibrusService
 from librus_python_api.files import prepare_attachment_directory
@@ -15,6 +14,7 @@ from mcp.client.stdio import stdio_client
 from librus_mcp.config import ConfigError, load_config
 from librus_mcp.migration import notification_state
 from librus_mcp.notification_tools import LEGACY_ARCHIVE
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_config import config_data, write_config
@@ -34,7 +34,7 @@ async def test_notification_consent_restart_exact_replay_ack_and_account_isolati
             features={"notifications": True},
             state_dir=tmp_path / "state",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 status = await session.call_tool(
@@ -146,7 +146,7 @@ async def test_lost_consume_response_remains_uncertain_until_explicit_loss_accep
             wire.origin, [("account", "71")], features={"notifications": True}, state_dir=state
         )
         query = {"account_alias": "account", "categories": ["agenda"], "allow_consume_events": True}
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 result = await session.call_tool("get_new_notifications", query)
@@ -219,7 +219,7 @@ async def test_malformed_legacy_state_stays_quarantined_for_its_account_only(tmp
             features={"notifications": True},
             state_dir=state,
         )
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 blocked = await session.call_tool(
@@ -254,7 +254,7 @@ async def test_consumed_checkpoint_replays_or_stays_quarantined_without_second_c
             state_dir=tmp_path / "state",
         )
         query = {"account_alias": "account", "categories": ["agenda"]}
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 result = await session.call_tool(
@@ -331,7 +331,7 @@ async def poll_legacy_agenda(wire, state):
         features={"notifications": True},
         state_dir=state,
     )
-    with anyio.fail_after(20):
+    with fail_if_hung():
         async with stdio_client(process) as streams, ClientSession(*streams) as session:
             await session.initialize()
             return await session.call_tool(

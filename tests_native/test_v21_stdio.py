@@ -6,13 +6,13 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import anyio
 import pytest
 from librus_python_api import DescriptiveGrade, GradeCorrection, GradeView, NumericGrade
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
 from librus_mcp.schemas import grade_items
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
@@ -23,7 +23,7 @@ from tests_native.wire import PARENT_GROUP, STUDENT_GROUP, Wire
 async def test_formative_grades_share_paging_dates_and_source_binding():
     async with Wire().serve() as wire:
         wire.formative = True
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -77,7 +77,7 @@ async def test_grade_cursors_survive_librus_reordering_a_cell():
     # Why: live on 2026-11-06 a cell's order changed per read, so continuations went stale.
     async with Wire().serve() as wire:
         wire.shuffle_grades = True
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -104,7 +104,7 @@ async def test_grade_ids_and_the_all_views_correction_links():
     # Why: only the all view brackets corrections (#88); week view links are unknown.
     async with Wire().serve() as wire:
         wire.corrections = True
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -157,7 +157,7 @@ async def test_behaviour_points_sit_beside_grades_without_changing_them():
     plus = _behaviour_entry(5, "11", "2026-09-21")
     minus = _behaviour_entry(-3, "12", "2026-09-25")
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -217,7 +217,7 @@ async def test_behaviour_entries_without_a_tally_are_read_with_a_null_tally():
     async with Wire().serve() as wire:
         wire.behaviour_points = True
         wire.behaviour_tally = False
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -253,7 +253,7 @@ async def test_a_long_behaviour_list_continues_on_later_pages_instead_of_failing
     async with Wire().serve() as wire:
         wire.behaviour_points = True
         wire.behaviour_extra = extra
-        with anyio.fail_after(60):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -316,7 +316,7 @@ async def test_grades_page_one_at_limit_256_with_behaviour_head_stays_under_cap(
         wire.grades_extra = grades_extra
         wire.behaviour_points = True
         wire.behaviour_extra = behaviour_extra
-        with anyio.fail_after(60):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -381,7 +381,7 @@ async def test_descriptive_grades_shown_as_boxes_reach_both_grade_tools():
     # Why: before API 1.10.1 (librus-python-api#173) these boxes failed every grade read.
     async with Wire().serve() as wire:
         wire.descriptive_boxes = True
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -458,7 +458,7 @@ async def test_point_grades_are_scores_with_their_period_result(tmp_path):
             features={"notifications": True},
             state_dir=tmp_path / "state",
         )
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with stdio_client(process) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 for tool in ("get_grades", "get_grades_window"):
@@ -510,7 +510,7 @@ async def test_point_grades_are_scores_with_their_period_result(tmp_path):
 @pytest.mark.asyncio
 async def test_new_school_and_directory_reads_page_without_losing_native_fields():
     async with Wire().serve() as wire:
-        with anyio.fail_after(40):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("first", "71"), ("second", "72")])
@@ -577,7 +577,7 @@ async def test_new_school_and_directory_reads_page_without_losing_native_fields(
 @pytest.mark.asyncio
 async def test_archive_filters_cursor_roundtrip_and_preflight_binding():
     async with Wire().serve() as wire:
-        with anyio.fail_after(40):
+        with fail_if_hung():
             accounts = [
                 ("first", "71", "modern"),
                 ("second", "72", "modern"),
@@ -703,7 +703,7 @@ def _message_ids(result):
 async def test_messages_between_two_dates_include_both_days_and_bind_the_cursor(folder, archived):
     async with Wire().serve() as wire:
         wire.message_dates = MESSAGE_DATES
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -762,7 +762,7 @@ async def test_messages_between_two_dates_include_both_days_and_bind_the_cursor(
 @pytest.mark.asyncio
 async def test_a_message_list_that_takes_no_dates_says_what_to_change():
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(
@@ -817,7 +817,7 @@ class UnsupportedMailboxAccountWire(Wire):
 )
 async def test_a_dated_list_refused_for_another_reason_gets_no_hint(folder, archived):
     async with UnsupportedMailboxAccountWire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -835,7 +835,7 @@ async def test_a_dated_list_refused_for_another_reason_gets_no_hint(folder, arch
 @pytest.mark.asyncio
 async def test_a_cursor_issued_before_message_dates_continues_an_undated_list():
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -854,7 +854,7 @@ async def test_a_cursor_issued_before_message_dates_continues_an_undated_list():
 @pytest.mark.asyncio
 async def test_justifications_page_in_librus_order_with_the_default_window():
     async with Wire().serve() as wire:
-        with anyio.fail_after(40):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("first", "71"), ("second", "72")])
@@ -924,7 +924,7 @@ async def test_justifications_page_in_librus_order_with_the_default_window():
 async def test_a_student_login_gets_unsupported_justifications_without_a_request():
     async with Wire().serve() as wire:
         wire.account_group = STUDENT_GROUP
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -964,7 +964,7 @@ async def test_the_live_qualifier_accepts_any_parent_coverage_and_the_student_re
     async with Wire().serve() as wire:
         wire.account_group = group
         wire.justifications_empty = empty
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -991,7 +991,7 @@ async def test_the_live_qualifier_goes_on_past_a_view_unavailable_for_now(status
     wire = ArchiveLoadingWire()
     wire.status = status
     async with wire.serve():
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -1026,7 +1026,7 @@ async def test_the_live_qualifier_fails_on_a_message_outside_the_dates(ignored, 
     async with Wire().serve() as wire:
         wire.message_dates = MESSAGE_DATES
         wire.message_dates_ignored = ignored
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
@@ -1062,7 +1062,7 @@ async def test_the_live_qualifier_fails_on_a_message_outside_the_dates(ignored, 
 async def test_the_live_qualifier_checks_dates_only_on_a_dated_message_list(tool, arguments):
     qualifier = _qualifier()
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
