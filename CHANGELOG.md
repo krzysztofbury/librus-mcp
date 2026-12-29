@@ -25,12 +25,18 @@ Pins `librus-python-api==1.16.2`. The tool catalog is unchanged.
     `--allowed-host` on a loopback address, so is the `Origin` header.
   - A port that is not a number is now refused, with 421 in `Host` and 403 in
     `Origin`.
+  - Two `Origin` headers are now refused with 403 wherever `Origin` is checked
+    (with `--allowed-host`, or without it on a loopback address). Only the first
+    one was judged before.
   - `GET /mcp` with the token gets 405 at once. A client on a protocol version
     before 2026-07-28 was answered 200 with a stream that stayed open.
   - From such a client, a request body that is not JSON, or not a JSON-RPC
     message, still gets 400, with a short error that no longer quotes the parser
     or validator. The code for a body that is not a JSON-RPC message is
     `-32600`, not `-32602`.
+  - For a 2026-07-28 client, a well-formed request that fails with `-32602`,
+    such as a read of an unknown resource or one with invalid parameters, now
+    gets HTTP 200 instead of 400, with the same error body.
 - The Docker image and the desktop bundle lock `mcp` and `mcp-types` 2.4.0 and
   `uvicorn` 0.58.0 (#225). A PyPI install gets the HTTP changes above when it
   resolves `mcp` 2.4.0 or later; the requirement stays `mcp>=2.2.0,<3`.
