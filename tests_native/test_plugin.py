@@ -5,9 +5,11 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tomllib
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -174,6 +176,61 @@ def _fill_uv_cache(project):
     )
 
 
+def _fill_uv_cache_for(plugin, stage):
+    """Lock the script's own project file, in a folder that holds nothing of the pull request's."""
+    manifest = (plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8")
+    version = json.loads(manifest)["version"]
+    module = _build_plugin()
+    stage.mkdir()
+    pyproject = module.plugin_pyproject(version, module.qualified_pins(version))
+    (stage / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+    _fill_uv_cache(stage)
+
+
+def _plant_build_backend(plugin, ran):
+    """`--no-build` still installs the wheel of the project's own backend and calls it."""
+    wheel = plugin.parent / "probe_backend-1.0-py3-none-any.whl"
+    info = "probe_backend-1.0.dist-info"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr("probe_backend.py", f"open({str(ran)!r}, 'w').close()\n")
+        metadata = "Metadata-Version: 2.1\nName: probe-backend\nVersion: 1.0\n"
+        archive.writestr(f"{info}/METADATA", metadata)
+        tags = "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+        archive.writestr(f"{info}/WHEEL", tags)
+        archive.writestr(f"{info}/RECORD", "")
+    path = plugin / "pyproject.toml"
+    text, edits = re.subn(
+        r"^version = .*$", 'dynamic = ["version"]', path.read_text(encoding="utf-8"), flags=re.M
+    )
+    assert edits == 1
+    build_system = (
+        f'\n[build-system]\nrequires = ["probe-backend @ {wheel.as_uri()}"]\n'
+        'build-backend = "probe_backend"\n'
+    )
+    path.write_text(text + build_system, encoding="utf-8")
+
+
+def _plant_venv(plugin, ran):
+    """uv asks a `.venv` beside the project file for its version by running it."""
+    python = plugin / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text(f"#!/bin/sh\n: > {shlex.quote(str(ran))}\nexit 1\n", encoding="utf-8")
+    python.chmod(0o755)
+    (plugin / ".venv/pyvenv.cfg").write_text("home = /usr/bin\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("plant", [_plant_build_backend, _plant_venv], ids=["backend", "venv"])
+def test_filling_the_cache_runs_nothing_the_pull_requests_plugin_holds(
+    plant, pinned_plugin, tmp_path
+):
+    ran = tmp_path / "ran"
+    plant(pinned_plugin, ran)
+    try:
+        _fill_uv_cache_for(pinned_plugin, tmp_path / "own")
+    finally:
+        assert not ran.exists(), "code from the pull request's plugin folder ran"
+
+
 @pytest.mark.parametrize("caller", ["script", "cache-test"])
 def test_locking_a_pull_requests_plugin_never_runs_a_build_backend(caller, tmp_path):
     """A pull request can name its own source distribution, whose backend is its author's code."""
@@ -222,8 +279,7 @@ def test_a_tampered_uv_cache_does_not_vouch_for_a_tampered_lock(
     """CI restores uv's cache from earlier runs, so the expected lock must come from PyPI."""
     cache = tmp_path / "cache"
     monkeypatch.setenv("UV_CACHE_DIR", str(cache))
-    _fill_uv_cache(pinned_plugin)
-    shutil.copy(PLUGIN / "uv.lock", pinned_plugin / "uv.lock")
+    _fill_uv_cache_for(pinned_plugin, tmp_path / "own")
     packages = _toml(PLUGIN / "uv.lock")["package"]
     url = next(p for p in packages if p["name"] == "librus-mcp")["sdist"]["url"]
     folder = url.split("/")[-2]
