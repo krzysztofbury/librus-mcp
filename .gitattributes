@@ -1,1 +1,2 @@
 .agents/retro.jsonl merge=union
+plugin/** text eol=lf
