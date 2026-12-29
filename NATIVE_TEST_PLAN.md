@@ -28,6 +28,23 @@ The tool catalog equals v2.16.1's in both profiles, compared over stdio.
 `release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
 150697 bytes for 37 tools (unchanged from 2.16.1).
 
+## 2.16.2 release live check
+
+Authorized by the owner and run read-only on the tagged commit (v2.16.2,
+API 1.16.2) on 2026-12-29, `qualify_native.py --live` on the four owner
+logins: academic 62 passed, 4 `VIEW_DISABLED` (completed lessons), 6 without a
+reference; communication 23 passed, 1 without a sent reference, 4 expected
+unsupported; homework_history 10 passed, 2 without a reference; v21 95 passed,
+2 expected unsupported. These are the same counts as for 2.16.1. The check
+runs on Linux over stdio, so it exercises neither the Windows fix nor the HTTP
+server.
+
+The API's release run (librus-python-api run 52559761232) passed on attempt 7,
+after GitHub had no Mac for six attempts. Its live check, `--profile release`
+on the wheel built from the tag, passed on four logins with no problems,
+warnings or violations on the second run; the first got no answer from Librus.
+Post-publication checks are in DISTRIBUTION.md.
+
 ## 2.16.1 Attendance tooltips with an unexpected line, API 1.16.1
 
 2.16.1 pins API 1.16.1: one attendance entry whose tooltip has an unlabelled or
