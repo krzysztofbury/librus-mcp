@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -118,22 +119,58 @@ def test_plugin_project_pins_one_release_without_tool_tables():
     assert project["project"]["requires-python"] == "==3.14.*"
 
 
-def test_plugin_lock_holds_what_its_release_qualified():
-    """Compared with the release tag, since Dependabot moves main's uv.lock between releases."""
+@pytest.fixture
+def pinned_plugin(tmp_path):
+    """A copy of the plugin; CI fetches the release tag it pins (ci.yml) and reaches PyPI."""
+    if not os.environ.get("PLUGIN_TAG_REQUIRED"):
+        pytest.skip("needs the release tag and PyPI: set PLUGIN_TAG_REQUIRED=1")
+    return Path(shutil.copytree(PLUGIN, tmp_path / "plugin"))
+
+
+def test_plugin_files_are_what_the_script_writes_for_their_release(pinned_plugin):
+    """The escalation policy lets a re-pin merge without the owner because of this check."""
+    _build_plugin().check_generated(pinned_plugin)
+
+
+@pytest.mark.parametrize(
+    ("name", "pattern", "replacement"),
+    [
+        (".claude-plugin/plugin.json", r'"version": ', '"version":  '),
+        ("pyproject.toml", r'    "anyio==.*\n', ""),
+        ("pyproject.toml", r"\Z", "\n[tool.uv]\n"),
+        ("uv.lock", r"^sdist = .*librus_mcp-.*\n", ""),
+        ("uv.lock", r"(/librus_mcp-.*\.whl\", hash = \"sha256:)....", r"\g<1>0000"),
+        ("uv.lock", r'    \{ name = "librus-python-api" \},\n', ""),
+        ("uv.lock", r"https://files\.pythonhosted\.org(/.*/anyio-)", r"https://example.org\1"),
+    ],
+    ids=["manifest", "pin", "tool-table", "sdist", "own-hash", "dependency", "file-url"],
+)
+def test_a_hand_edit_in_a_generated_plugin_file_is_refused(
+    name, pattern, replacement, pinned_plugin
+):
     module = _build_plugin()
-    version = _json(".claude-plugin/plugin.json")["version"]
-    tagged = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", f"v{version}^{{commit}}"],
-        cwd=ROOT,
-        capture_output=True,
+    path = pinned_plugin / name
+    text, edits = re.subn(
+        pattern, replacement, path.read_text(encoding="utf-8"), count=1, flags=re.MULTILINE
     )
-    if tagged.returncode != 0:
-        # Why: CI fetches the tag (ci.yml), so a missing tag there must fail, not skip.
-        if os.environ.get("PLUGIN_TAG_REQUIRED"):
-            pytest.fail(f"tag v{version} is not in this checkout")
-        pytest.skip(f"tag v{version} is not in this checkout")
-    plugin = {package["name"]: package for package in _toml(PLUGIN / "uv.lock")["package"]}
-    module.check_lock(version, plugin, module.qualified_lock(version))
+    assert edits == 1
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(module.PluginError, match=rf"writes: {re.escape(name)}$"):
+        module.check_generated(pinned_plugin)
+
+
+def test_files_uploaded_after_the_release_are_not_compared(pinned_plugin):
+    """With our wheel dated 2020, a comparison that sees only older files cannot find it."""
+    path = pinned_plugin / "uv.lock"
+    text, edits = re.subn(
+        r'(/librus_mcp-.*\.whl".*upload-time = ")\d{4}',
+        r"\g<1>2020",
+        path.read_text(encoding="utf-8"),
+    )
+    assert edits == 1
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError):
+        _build_plugin().check_generated(pinned_plugin)
 
 
 def test_a_qualified_plugin_lock_passes():

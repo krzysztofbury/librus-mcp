@@ -10,14 +10,17 @@ Run it after the release is on PyPI, since the lock needs the published wheel.
 
 import argparse
 import json
+import re
 import subprocess
 import tempfile
 import tomllib
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
+MANIFEST = ".claude-plugin/plugin.json"
 PYPI = "https://pypi.org/simple"
 OWN = {"librus-mcp", "librus-mcp-plugin"}
 
@@ -99,21 +102,65 @@ def check_lock(
         raise PluginError("; ".join(problems))
 
 
-def _locked(path: Path) -> dict[str, dict[str, Any]]:
-    with path.open("rb") as file:
-        return {package["name"]: package for package in tomllib.load(file)["package"]}
+def _packages(lock: str) -> dict[str, dict[str, Any]]:
+    return {package["name"]: package for package in tomllib.loads(lock)["package"]}
+
+
+def _fresh_lock(pyproject: str, uploaded_before: str | None) -> str:
+    limit = ["--exclude-newer", uploaded_before] if uploaded_before else []
+    with tempfile.TemporaryDirectory() as stage:
+        (Path(stage) / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+        subprocess.run(
+            ["uv", "lock", "--quiet", "--no-config", "--directory", stage, *limit], check=True
+        )
+        lock = (Path(stage) / "uv.lock").read_text(encoding="utf-8")
+    if uploaded_before:
+        lock = re.sub(r"^\[options\]\n(?:.+\n)+\n", "", lock, count=1, flags=re.MULTILINE)
+    return lock
+
+
+def generated_files(
+    version: str, manifest: str, uploaded_before: str | None = None
+) -> dict[str, str]:
+    """The plugin files a pin writes. The lock never starts from the committed one."""
+    pyproject = plugin_pyproject(version, qualified_pins(version))
+    lock = _fresh_lock(pyproject, uploaded_before)
+    check_lock(version, _packages(lock), qualified_lock(version))
+    return {
+        MANIFEST: json.dumps(json.loads(manifest) | {"version": version}, indent=2) + "\n",
+        "pyproject.toml": pyproject,
+        "uv.lock": lock,
+    }
+
+
+def _upload_limit(lock: dict[str, dict[str, Any]]) -> str:
+    """An hour after our wheel, so a file PyPI gets later for a pinned version is no difference."""
+    uploaded = datetime.fromisoformat(lock["librus-mcp"]["wheels"][0]["upload-time"])
+    return (uploaded + timedelta(hours=1)).isoformat()
+
+
+def check_generated(plugin: Path = PLUGIN) -> None:
+    """Refuse plugin files that differ from what `pin` writes for the version they name.
+
+    The manifest's other fields are written by hand, so an edit there is not seen.
+    """
+    committed = {
+        name: (plugin / name).read_text(encoding="utf-8")
+        for name in (MANIFEST, "pyproject.toml", "uv.lock")
+    }
+    version = json.loads(committed[MANIFEST])["version"]
+    lock = _packages(committed["uv.lock"])
+    check_lock(version, lock, qualified_lock(version))
+    expected = generated_files(version, committed[MANIFEST], _upload_limit(lock))
+    edited = [name for name, text in expected.items() if committed[name] != text]
+    if edited:
+        raise PluginError(f"not what build_plugin.py {version} writes: {', '.join(edited)}")
 
 
 def pin(version: str) -> None:
-    manifest_path = PLUGIN / ".claude-plugin" / "plugin.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest["version"] = version
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    (PLUGIN / "pyproject.toml").write_text(
-        plugin_pyproject(version, qualified_pins(version)), encoding="utf-8"
-    )
-    subprocess.run(["uv", "lock", "--quiet", "--no-config", "--directory", str(PLUGIN)], check=True)
-    check_lock(version, _locked(PLUGIN / "uv.lock"), qualified_lock(version))
+    manifest = (PLUGIN / MANIFEST).read_text(encoding="utf-8")
+    for name, text in generated_files(version, manifest).items():
+        (PLUGIN / name).write_text(text, encoding="utf-8")
 
 
 def main() -> None:

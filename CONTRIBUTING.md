@@ -80,6 +80,10 @@ reference; it imports the removed apix backend and is not native CI evidence.
 See [verification ownership](NATIVE_TEST_PLAN.md). Do not restore apix as a dev
 dependency to run old tests. Port consumer invariants, not private wrapper mocks.
 
+One check needs PyPI and the release tag, so it is skipped unless you ask for it,
+as CI does: `PLUGIN_TAG_REQUIRED=1 uv run pytest tests_native/test_plugin.py` compares
+the Claude plugin's generated files with what `scripts/build_plugin.py` writes.
+
 Do not run `legacy_reference/verify_connection.py` on this branch. Native live
 qualification uses `scripts/qualify_native.py` and requires explicit approval and bounded
 operation scope. Ordinary CI never uses school credentials.
