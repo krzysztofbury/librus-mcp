@@ -311,7 +311,7 @@ uvicorn.Server.startup = _recording_startup
 
 
 @pytest.mark.asyncio
-async def test_http_ignores_other_installed_parsers_and_event_loops(tmp_path):
+async def test_http_ignores_other_installed_parsers_loops_and_websocket_libraries(tmp_path):
     port_file = tmp_path / "port"
     choices_file = tmp_path / "choices"
     async with Wire().serve() as wire:
