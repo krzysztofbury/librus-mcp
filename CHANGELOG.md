@@ -4,8 +4,51 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.16.2] - 2026-12-29
+
+Pins `librus-python-api==1.16.2`. The tool catalog is unchanged.
+
+### Fixed
+
+- From `librus-python-api` 1.16.2, a save on Windows no longer fails because
+  another program keeps the database closed for a moment
+  (librus-python-api#286). The server's send and notification state now tries a
+  refused open again within its time budget. A database that stays refused still
+  fails, after that wait instead of at once: with the default limits, after 5 s
+  for an acknowledgement and for the save of consumed schedule events, of a
+  notification batch or of a send outcome, and after 1 s otherwise.
+
 ### Changed
 
+- The self-hosted HTTP server changes with `mcp` 2.4.0 (#225):
+  - The `Host` header is accepted in upper or lower case. Without
+    `--allowed-host` on a loopback address, so is the `Origin` header.
+  - A port that is not a number is now refused, with 421 in `Host` and 403 in
+    `Origin`.
+  - Two `Origin` headers are now refused with 403 wherever `Origin` is checked
+    (with `--allowed-host`, or without it on a loopback address). Only the first
+    one was judged before.
+  - `GET /mcp` with the token gets 405 at once. A client on a protocol version
+    before 2026-07-28 was answered 200 with a stream that stayed open.
+  - From such a client, a request body that is not JSON, or not a JSON-RPC
+    message, still gets 400, with a short error that no longer quotes the parser
+    or validator. The code for a body that is not a JSON-RPC message is
+    `-32600`, not `-32602`.
+  - For a 2026-07-28 client, a well-formed request that fails with `-32602`,
+    such as a read of an unknown resource or one with invalid parameters, now
+    gets HTTP 200 instead of 400, with the same error body.
+- The Docker image and the desktop bundle lock `mcp` and `mcp-types` 2.4.0 and
+  `uvicorn` 0.58.0 (#225). A PyPI install gets the HTTP changes above when it
+  resolves `mcp` 2.4.0 or later; the requirement stays `mcp>=2.2.0,<3`.
+- The self-hosted HTTP transport always uses `uvicorn` with h11 and asyncio,
+  and no WebSocket library, whatever else is installed (#230). `uvicorn` picked
+  `zttp` or `httptools`, `zuvloop` or `uvloop`, and `websockets` or `wsproto`
+  when it could import them, so an install next to other packages could read a
+  request with untested code before the token check. The locked Docker image and
+  desktop bundle contain none of these packages, so this change does not alter
+  how they behave. Where `websockets` or `wsproto` was installed, a WebSocket
+  upgrade was refused with 403; it is now handled as a plain HTTP request and
+  gets 401 without the token.
 - The Claude plugin pins 2.16.1, so plugin installs read attendance entries
   whose tooltip has an unexpected line (#222) and get `librus-python-api`
   1.16.1. The tool catalog is unchanged.
@@ -18,14 +61,6 @@ All notable changes to this project will be documented in this file.
 - CI compares the Claude plugin's generated files with what
   `scripts/build_plugin.py` writes for the release they pin, so a hand edit in
   `plugin/pyproject.toml` or `plugin/uv.lock` fails (#227).
-- The self-hosted HTTP transport always uses `uvicorn` with h11 and asyncio,
-  and no WebSocket library, whatever else is installed (#230). `uvicorn` picked
-  `zttp` or `httptools`, `zuvloop` or `uvloop`, and `websockets` or `wsproto`
-  when it could import them, so an install next to other packages could read a
-  request with untested code before the token check. The locked Docker image and
-  desktop bundle contain none of these packages and behave as before. Where
-  `websockets` or `wsproto` was installed, a WebSocket upgrade was refused with
-  403; it is now handled as a plain HTTP request and gets 401 without the token.
 
 ## [2.16.1] - 2026-12-27
 
