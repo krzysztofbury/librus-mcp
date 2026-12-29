@@ -3,7 +3,6 @@
 import re
 from datetime import date
 
-import anyio
 import pytest
 from aiohttp import web
 from jsonschema import Draft202012Validator
@@ -13,6 +12,7 @@ from librus_python_api.config import ENDPOINTS, SideEffect
 from librus_mcp.check_tools import CATALOG_TOOLS, CHECKS, MODERN_ONLY, REFUSED, check_tools
 from librus_mcp.config import AppConfig
 from librus_mcp.server import create_server
+from tests_native.deadlines import fail_if_hung
 from tests_native.test_config import config_data
 from tests_native.test_failure_stdio import ALIAS, SECRET, BrokenTooltipWire, _wire_server
 from tests_native.wire import STUDENT_GROUP, Wire
@@ -61,7 +61,7 @@ async def test_every_catalog_tool_is_either_checked_or_refused_with_a_reason(fea
 async def test_a_tool_the_check_cannot_call_is_refused_before_any_read(tmp_path, requested):
     lines: list[str] = []
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert not await check_tools(
                 _wire_server(wire.origin, tmp_path),
                 [(ALIAS, MessagingBackend.MODERN)],
@@ -79,7 +79,7 @@ async def test_the_default_run_reads_every_safe_tool_without_effects(tmp_path, b
     lines: list[str] = []
     async with Wire().serve() as wire:
         server = _wire_server(wire.origin, tmp_path, backend=backend)
-        with anyio.fail_after(90):
+        with fail_if_hung():
             valid = await check_tools(
                 server,
                 [(ALIAS, MessagingBackend(backend))],
@@ -123,7 +123,7 @@ async def test_a_student_login_reports_parent_only_justifications_as_unavailable
     lines: list[str] = []
     async with Wire().serve() as wire:
         wire.account_group = STUDENT_GROUP
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert await check_tools(
                 _wire_server(wire.origin, tmp_path),
                 [(ALIAS, MessagingBackend.MODERN)],
@@ -173,7 +173,7 @@ async def test_only_a_view_unavailable_for_now_passes_as_unavailable(
     wire = ArchiveLoadingWire()
     wire.status = status
     async with wire.serve():
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert (
                 await check_tools(
                     _wire_server(wire.origin, tmp_path),
@@ -191,7 +191,7 @@ async def test_a_page_failure_names_where_in_the_page_without_school_data(tmp_pa
     lines: list[str] = []
     wire = BrokenTooltipWire()
     async with wire.serve():
-        with anyio.fail_after(30):
+        with fail_if_hung():
             assert not await check_tools(
                 _wire_server(wire.origin, tmp_path),
                 [(ALIAS, MessagingBackend.MODERN)],

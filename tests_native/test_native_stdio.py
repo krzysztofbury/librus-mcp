@@ -8,11 +8,11 @@ import sys
 import time
 from pathlib import Path
 
-import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.wire import Wire
 
@@ -87,7 +87,7 @@ async def test_four_logins_share_traffic_but_not_sessions_and_catalog_does_not_l
     assert importlib.util.find_spec("librus_apix") is None
     accounts = [(f"account-{number}", f"login-{number}") for number in range(4)]
     async with Wire().serve() as wire:
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, accounts)) as streams,
                 ClientSession(*streams) as session,
@@ -179,7 +179,7 @@ async def test_four_logins_share_traffic_but_not_sessions_and_catalog_does_not_l
 @pytest.mark.asyncio
 async def test_native_grade_attendance_contracts_and_effect_annotations():
     async with Wire().serve() as wire:
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("account", "login")])) as streams,
                 ClientSession(*streams) as session,
@@ -227,7 +227,7 @@ async def test_native_grade_attendance_contracts_and_effect_annotations():
 @pytest.mark.asyncio
 async def test_rejected_account_and_parse_failure_are_classified_not_empty():
     async with Wire().serve() as wire:
-        with anyio.fail_after(20):
+        with fail_if_hung():
             async with (
                 stdio_client(
                     server_process(wire.origin, [("good", "login"), ("bad", "denied")])
@@ -331,7 +331,7 @@ async def test_four_account_cold_and_warm_mixed_workload_remains_bounded_and_iso
     accounts = [(f"account-{number}", str(71 + number)) for number in range(4)]
     async with Wire().serve() as wire:
         wire.message_count = records
-        with anyio.fail_after(60):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, accounts)) as streams,
                 ClientSession(*streams) as session,

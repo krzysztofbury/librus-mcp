@@ -7,7 +7,6 @@ import os
 import subprocess
 import sys
 
-import anyio
 import pytest
 from librus_python_api import LibrusService, NotificationCategory, RecentScheduleEvent
 from librus_python_api.persistence import (
@@ -21,6 +20,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from librus_mcp.cli import main
 from librus_mcp.config import load_config
 from librus_mcp.migration import migrate_state, notification_state
+from tests_native.deadlines import HANG_SECONDS, fail_if_hung
 from tests_native.test_config import config_data, write_config
 
 pytestmark = pytest.mark.skipif(
@@ -214,7 +214,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
             capture_output=True,
             text=True,
             env=environment,
-            timeout=20,
+            timeout=HANG_SECONDS,
             check=False,
         )
         assert rejected.returncode == 1 and not state.exists()
@@ -225,7 +225,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
         capture_output=True,
         text=True,
         env=environment,
-        timeout=20,
+        timeout=HANG_SECONDS,
         check=False,
     )
     assert rejected.returncode == 1 and not state.exists()
@@ -235,7 +235,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
             capture_output=True,
             text=True,
             env=environment,
-            timeout=20,
+            timeout=HANG_SECONDS,
             check=False,
         )
         assert completed.returncode == 0, completed.stderr
@@ -247,7 +247,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
         capture_output=True,
         text=True,
         env=environment,
-        timeout=20,
+        timeout=HANG_SECONDS,
         check=False,
     )
     assert repeated.returncode == 1 and "not empty" in repeated.stderr
@@ -267,7 +267,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
         capture_output=True,
         text=True,
         env=environment,
-        timeout=20,
+        timeout=HANG_SECONDS,
         check=False,
     )
     assert exported.returncode == 0 and json.loads(exported.stdout)["pending_items"] == 1
@@ -278,7 +278,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
         capture_output=True,
         text=True,
         env=environment,
-        timeout=20,
+        timeout=HANG_SECONDS,
         check=False,
     )
     assert duplicate_export.returncode == 1 and archive_file.read_bytes() == retained
@@ -287,7 +287,7 @@ async def test_reviewed_bootstrap_preserves_originals_and_history_replays_offlin
         capture_output=True,
         text=True,
         env=environment,
-        timeout=20,
+        timeout=HANG_SECONDS,
         check=False,
     )
     assert loss_rejected.returncode == 1 and "acceptance" in loss_rejected.stderr
@@ -322,7 +322,7 @@ with patch('socket.socket.connect', side_effect=AssertionError('offline recovery
     process = StdioServerParameters(
         command=sys.executable, args=["-c", script, "--config", str(config)], env=environment
     )
-    with anyio.fail_after(20):
+    with fail_if_hung():
         async with stdio_client(process) as streams, ClientSession(*streams) as session:
             await session.initialize()
             status = await session.call_tool(

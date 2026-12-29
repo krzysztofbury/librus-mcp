@@ -1,10 +1,10 @@
 """A shortened grade comment and the detail read that gives it whole (librus-python-api#225)."""
 
-import anyio
 import pytest
 from mcp.client import ClientSession
 from mcp.client.stdio import stdio_client
 
+from tests_native.deadlines import fail_if_hung
 from tests_native.errors import closed
 from tests_native.published_schema import assert_matches_published_schema
 from tests_native.test_native_stdio import server_process
@@ -16,7 +16,7 @@ async def test_grade_detail_returns_the_comment_the_grades_list_shortened():
     async with Wire().serve() as wire:
         wire.long_comment = True
         wire.descriptive_boxes = True
-        with anyio.fail_after(30):
+        with fail_if_hung():
             async with (
                 stdio_client(server_process(wire.origin, [("first", "71")])) as streams,
                 ClientSession(*streams) as session,
