@@ -150,6 +150,10 @@ def serve_http(
         BearerTokenMiddleware(app, token),
         host=host,
         port=port,
+        # Why: "auto" picks any installed parser, loop or WebSocket library, untested by CI.
+        http="h11",
+        loop="asyncio",
+        ws="none",
         lifespan="on",
         server_header=False,
         limit_concurrency=MAX_CONCURRENT_CONNECTIONS,

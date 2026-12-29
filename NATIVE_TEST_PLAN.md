@@ -826,7 +826,10 @@ results are unchanged apart from titles and explicit destructive hints.
   HTTP with grade reads from the synthetic wire, answers 421 for an unlisted
   Host, accepts a proxy's bare Host name under `NAME:*` and answers 413 above
   1 MiB. Blocking the lifespan in the middleware fails 25 cases; matching
-  `NAME:*` only with a port fails the bare-name case.
+  `NAME:*` only with a port fails the bare-name case. With stand-ins for every
+  parser, event loop and WebSocket library `uvicorn` would pick on its own, the
+  server still runs on h11 and asyncio without WebSocket support (#230);
+  removing any of the three settings fails that case.
 - `test_config.py` owns the environment login, whose 8 cases fail without it,
   and the read-only mount error for a shared configuration file.
 - `test_catalog_schema.py` asserts a title and explicit effect hints on every
