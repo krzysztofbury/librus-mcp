@@ -71,6 +71,31 @@ jobs:
       - name: Build package
         run: uv build --no-build-isolation
 
+  plugin:
+    name: Claude plugin files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          checksum: "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee" # pragma: allowlist secret - public artifact checksum
+          # Why: earlier runs could have tampered with the cache this check must not trust.
+          enable-cache: false
+
+      - name: Fetch the release tag the Claude plugin pins
+        run: |
+          tag="v$(jq -r .version plugin/.claude-plugin/plugin.json)"
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+
+      - name: Compare the plugin files with what the script writes
+        run: uv run --no-project --python 3.14 python -I scripts/build_plugin.py --check
+
   changes:
     name: Changed paths
     if: github.event_name == 'pull_request'

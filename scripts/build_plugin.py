@@ -31,6 +31,9 @@ class PluginError(RuntimeError):
 
 
 def _at_tag(version: str, path: str) -> str:
+    # Why: `--check` reads the version from a pull request, and git resolves far more than tags.
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise PluginError(f"not a release version: {version!r}")
     shown = subprocess.run(
         ["git", "show", f"v{version}:{path}"], cwd=ROOT, capture_output=True, text=True
     )
@@ -67,7 +70,7 @@ def plugin_pyproject(version: str, pins: list[str]) -> str:
     dependencies = "".join(f"\n    {json.dumps(pin)}," for pin in [f"librus-mcp=={version}", *pins])
     return f"""[project]
 name = "librus-mcp-plugin"
-version = "{version}"
+version = {json.dumps(version)}
 requires-python = "==3.14.*"
 dependencies = [{dependencies}
 ]
@@ -118,7 +121,8 @@ def _fresh_lock(pyproject: str, uploaded_before: str | None) -> str:
         (Path(stage) / "pyproject.toml").write_text(pyproject, encoding="utf-8")
         # Why: CI restores uv's cache from earlier runs, which could have tampered with it.
         subprocess.run(
-            ["uv", "lock", "--quiet", "--no-cache", "--no-config", "--directory", stage, *limit],
+            ["uv", "lock", "--quiet", "--no-cache", "--no-config", "--no-build"]
+            + ["--directory", stage, *limit],
             check=True,
         )
         lock = (Path(stage) / "uv.lock").read_text(encoding="utf-8")

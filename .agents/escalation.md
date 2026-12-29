@@ -60,7 +60,8 @@ A pull request that only re-pins the Claude plugin to a release the owner
 already approved merges without a new question (#227). For it alone, the items
 on `DISTRIBUTION.md`, version bumps, dependencies and the Claude plugin above
 do not apply. Every condition must hold; if one fails or cannot be checked,
-escalate.
+escalate. Check condition 1 before running anything from the head: `uv run`
+installs and runs whatever the head contains.
 
 1. **Files.** It changes nothing outside this list:
    - `plugin/pyproject.toml` and `plugin/uv.lock`;

@@ -166,16 +166,63 @@ def test_a_hand_edit_in_a_generated_plugin_file_is_refused(
         module.check_generated(pinned_plugin)
 
 
+def _fill_uv_cache(project):
+    subprocess.run(
+        ["uv", "lock", "--quiet", "--no-config", "--no-build", "--upgrade"]
+        + ["--directory", project],
+        check=True,
+    )
+
+
+@pytest.mark.parametrize("caller", ["script", "cache-test"])
+def test_locking_a_pull_requests_plugin_never_runs_a_build_backend(caller, tmp_path):
+    """A pull request can name its own source distribution, whose backend is its author's code."""
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "pyproject.toml").write_text(
+        '[build-system]\nrequires = []\nbuild-backend = "backend"\nbackend-path = ["."]\n',
+        encoding="utf-8",
+    )
+    ran = tmp_path / "ran"
+    (source / "backend.py").write_text(f"open({str(ran)!r}, 'w').close()\n", encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    pyproject = _build_plugin().plugin_pyproject("1.0.0", [f"foreign @ {source.as_uri()}"])
+    pyproject = pyproject.replace('    "librus-mcp==1.0.0",\n', "")
+    (project / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError):
+        if caller == "script":
+            _build_plugin()._fresh_lock(pyproject, None)
+        else:
+            _fill_uv_cache(project)
+    assert not ran.exists()
+
+
+@pytest.mark.parametrize(
+    "version",
+    ["2.16.1^{/.}", '2.16.1^{/.|"\n[tool.uv]\n}', "2.16.1\n", "2.16.1rc1", "2.16", "x2.16.1", ""],
+)
+def test_a_version_that_is_no_release_number_never_reaches_git_or_uv(
+    version, tmp_path, monkeypatch
+):
+    """Git resolves `v2.16.1^{/.}` to a commit, and the rest of the text would become TOML."""
+    plugin = Path(shutil.copytree(PLUGIN, tmp_path / "plugin"))
+    manifest = plugin / ".claude-plugin/plugin.json"
+    fields = json.loads(manifest.read_text(encoding="utf-8")) | {"version": version}
+    manifest.write_text(json.dumps(fields), encoding="utf-8")
+    module = _build_plugin()
+    monkeypatch.setattr(subprocess, "run", lambda command, **_: pytest.fail(f"ran {command}"))
+    with pytest.raises(module.PluginError, match="not a release version"):
+        module.check_generated(plugin)
+
+
 def test_a_tampered_uv_cache_does_not_vouch_for_a_tampered_lock(
     pinned_plugin, tmp_path, monkeypatch
 ):
     """CI restores uv's cache from earlier runs, so the expected lock must come from PyPI."""
     cache = tmp_path / "cache"
     monkeypatch.setenv("UV_CACHE_DIR", str(cache))
-    subprocess.run(
-        ["uv", "lock", "--quiet", "--no-config", "--upgrade", "--directory", pinned_plugin],
-        check=True,
-    )
+    _fill_uv_cache(pinned_plugin)
     shutil.copy(PLUGIN / "uv.lock", pinned_plugin / "uv.lock")
     packages = _toml(PLUGIN / "uv.lock")["package"]
     url = next(p for p in packages if p["name"] == "librus-mcp")["sdist"]["url"]
