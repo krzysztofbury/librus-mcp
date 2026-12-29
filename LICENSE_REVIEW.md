@@ -1,7 +1,7 @@
 # Native 2.0 license and provenance review
 
 First reviewed on 2026-10-05; the notes below date each later pin. Scope: the
-`2.16.1` native wheel and sdist, not a retroactive license change to any published
+`2.16.2` native wheel and sdist, not a retroactive license change to any published
 artifact. The owner requested MIT for their new 2.0 work. This is an engineering
 inventory, not legal advice or a claim that every dependency is itself MIT.
 
@@ -51,10 +51,10 @@ the MCP wheel or sdist.
 | idna | 3.19 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| librus-python-api | 1.16.1 | MIT |
+| librus-python-api | 1.16.2 | MIT |
 | lxml | 6.2.1 | BSD-3-Clause with additional terms below |
-| mcp | 2.3.0 | MIT |
-| mcp-types | 2.3.0 | MIT |
+| mcp | 2.4.0 | MIT |
+| mcp-types | 2.4.0 | MIT |
 | multidict | 6.9.1 | Apache-2.0 |
 | opentelemetry-api | 1.45.2 | Apache-2.0 |
 | propcache | 0.5.2 | Apache-2.0, separate NOTICE retained by upstream distribution |
@@ -72,7 +72,7 @@ the MCP wheel or sdist.
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.4 | MIT |
 | tzdata | 2026.5 | Apache-2.0, timezone data includes public-domain material |
-| uvicorn | 0.57.0 | BSD-3-Clause |
+| uvicorn | 0.58.0 | BSD-3-Clause |
 | yarl | 1.25.1 | Apache-2.0 |
 
 ### API dependency refresh, 2026-10-09
@@ -127,12 +127,18 @@ PyPI after publication on 2026-12-23; a grade parser fix with the same MIT
 license and the same declared dependencies as 1.14.5), 1.16.0 (read from
 PyPI after publication on 2026-12-24; date ranges for the modern mailbox lists
 and a stricter grade parser, with the same MIT license and the same declared
-dependencies as 1.15.0) and 1.16.1 (read from PyPI after publication on
+dependencies as 1.15.0), 1.16.1 (read from PyPI after publication on
 2026-12-27; an attendance parser fix with the same MIT license and the same
-declared dependencies as 1.16.0).
+declared dependencies as 1.16.0) and 1.16.2 (read from PyPI after publication
+on 2026-12-29; a Windows storage fix with the same MIT license and the same
+declared dependencies as 1.16.1).
 On 2026-12-22 a dependency update (#204) moved `uvicorn` to `0.57.0`, whose
 PyPI license expression (BSD-3-Clause) and requirements are unchanged from
-0.55.0. The
+0.55.0. On
+2026-12-29 a dependency update (#225) moved `mcp` and `mcp-types` to 2.4.0 and
+`uvicorn` to `0.58.0`. Their PyPI licenses (MIT, MIT and BSD-3-Clause) and
+license files are unchanged, and the runtime closure gains or loses no
+distribution. The
 2.5.0 `check-tools` command imports jsonschema, already in the runtime
 closure through mcp.
 2.3.0 declares uvicorn (BSD-3-Clause, already in the runtime closure through

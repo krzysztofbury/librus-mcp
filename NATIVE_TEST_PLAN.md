@@ -1,5 +1,33 @@
 # Native migration verification ownership
 
+## 2.16.2 Refused opens on Windows, API 1.16.2
+
+2.16.2 pins API 1.16.2: on Windows the library tries a refused open of a state
+database or its journal again within the save's time budget. The change and its
+tests are in the API (librus-python-api#286, `tests/test_windows_disk.py`);
+no test in this repository makes Windows refuse an open.
+
+The HTTP changes in the 2.16.2 changelog entry come from `mcp` 2.4.0 (#225),
+and no test in this repository pins them. On 2026-12-29, on Linux, the same raw
+requests went to the locked HTTP server of v2.16.1 and of this release
+preparation, with synthetic credentials and no Librus call:
+
+| Request | v2.16.1 | 2.16.2 |
+| --- | --- | --- |
+| `Host` in upper case | 421 | 200 |
+| `Origin` in upper case, loopback default | 403 | 200 |
+| `Host` port that is not a number | 200 | 421 |
+| `Origin` port that is not a number, loopback default | 200 | 403 |
+| `GET /mcp`, no protocol version header or 2025-06-18 | 200, open after 5 s | 405 |
+| `GET /mcp`, protocol 2026-07-28 | 405 | 405 |
+
+A body that is not JSON, or not a JSON-RPC message, got 400 from both, with the
+error text and code the changelog describes.
+
+The tool catalog equals v2.16.1's in both profiles, compared over stdio.
+`release_verification/measure_tools.py`: 137293 bytes for 33 default tools and
+150697 bytes for 37 tools (unchanged from 2.16.1).
+
 ## 2.16.1 Attendance tooltips with an unexpected line, API 1.16.1
 
 2.16.1 pins API 1.16.1: one attendance entry whose tooltip has an unlabelled or
@@ -23,6 +51,13 @@ reference; v21 95 passed, 2 expected unsupported. These are the same counts as
 for 2.16.0, and every attendance read passed on every login. No login has an
 attendance entry with an unexpected tooltip line, so that layout is covered by
 offline tests only. Post-publication checks are in DISTRIBUTION.md.
+
+After publication, on 2026-12-27, the reporter of #222 ran the published image
+and confirmed that `get_attendance` and `get_attendance_window` read the login
+that had failed on 2.16.0. They found a lesson topic on several lines and no
+entry with an empty or repeated label, so the further topic line is the likely
+cause, not a proven one. This was the reporter's own run, not an owner live
+check.
 
 ## 2.16.0 Messages by date, API 1.16.0
 

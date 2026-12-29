@@ -603,7 +603,7 @@ wheels = [
 
 [[package]]
 name = "librus-mcp"
-version = "2.16.1"
+version = "2.16.2"
 source = { editable = "." }
 dependencies = [
     { name = "librus-python-api" },
@@ -627,7 +627,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "librus-python-api", specifier = "==1.16.1" },
+    { name = "librus-python-api", specifier = "==1.16.2" },
     { name = "mcp", specifier = ">=2.2.0,<3" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=312" },
@@ -648,7 +648,7 @@ dev = [
 
 [[package]]
 name = "librus-python-api"
-version = "1.16.1"
+version = "1.16.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -658,9 +658,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/cd/9c7808d1e1c7c427692a2917a1cc6264318fd3c3b9d1c1ea87debcc63b62/librus_python_api-1.16.1.tar.gz", hash = "sha256:1bf0880cab6ffacad497c89ebb6c492a972f00ffeeb3b2a3dafe0a5f4b9c60c1", size = 384474, upload-time = "2026-12-27T16:39:23.674Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ca/b7/a2da7ca967481733f024686fd1940c4e58c5cdead0a0d9a7b5ffb098c611/librus_python_api-1.16.2.tar.gz", hash = "sha256:4eb5fa2cc6825059d4580070633b8ac5c761b1be27682343729d9b1e6e4b835f", size = 385367, upload-time = "2026-12-29T17:56:56.863Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/65/425ae8154631a6409cf7f41949bc8c557149af6d4f3e0c1d709964352bfb/librus_python_api-1.16.1-py3-none-any.whl", hash = "sha256:3b9a11619152c5d4d29897a8f074ef3ffb10692d874405ce1284a0ba5b014601", size = 201190, upload-time = "2026-12-27T16:39:22.271Z" },
+    { url = "https://files.pythonhosted.org/packages/44/8b/d7741dd493c8839c7981ccb253dd01c559daccf4d106217b77adbbab5403/librus_python_api-1.16.2-py3-none-any.whl", hash = "sha256:7018d0355288cdfed2a8686061c63193a94e9063d11f4679e58eb9a94d509796", size = 201585, upload-time = "2026-12-29T17:56:55.492Z" },
 ]
 
 [[package]]
