@@ -32,6 +32,56 @@ INITIALIZE = {
         "clientInfo": {"name": "fixture", "version": "1"},
     },
 }
+DISCOVER = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "server/discover",
+    "params": {
+        "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "fixture", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+    },
+}
+MODERN = {"MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "server/discover"}
+# Why: mcp checks headers in three places: handshake POST, 2026-07-28 POST and other methods.
+REQUESTS = {
+    "initialize": ("POST", {}, INITIALIZE, 200),
+    "discover": ("POST", MODERN, DISCOVER, 200),
+    "get": ("GET", {}, None, 405),
+}
+REACHED = None
+# Why: mcp alone refuses most of these, so an update of it could stop without notice (#241).
+LOOPBACK_CASES = [
+    (REACHED, []),
+    (REACHED, [("Host", "localhost:8000"), ("Origin", "http://localhost:8000")]),
+    (401, [("Authorization", None)]),
+    (421, [("Host", "evil.test")]),
+    (421, [("Host", "evil.test:8000")]),
+    (421, [("Host", "localhost.evil.test:8000")]),
+    (421, [("Host", "evil-localhost:8000")]),
+    (421, [("Host", "localhost:8000x")]),
+    (403, [("Origin", "http://evil.test")]),
+    (403, [("Origin", "http://localhost.evil.test:8000")]),
+    (403, [("Origin", "http://localhost:8000x")]),
+    (403, [("Origin", "null")]),
+    (403, [("Origin", "http://localhost:8000")] * 2),
+]
+ALLOWED_HOST_CASES = [
+    (REACHED, []),
+    (401, [("Authorization", None)]),
+    (421, [("Host", "evil.test")]),
+    (421, [("Host", "localhost:8000")]),
+    (421, [("Host", "librus.test.evil.test")]),
+    (421, [("Host", "evil-librus.test")]),
+    (421, [("Host", "librus.test:8000x")]),
+    (403, [("Origin", "http://evil.test")]),
+    (403, [("Origin", "https://librus.test")]),
+    (403, [("Origin", "null")]),
+    # Why: no origin is allowed here, so only an empty one shows a second header going unread.
+    (403, [("Origin", "")] * 2),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -278,6 +328,72 @@ async def test_http_serves_every_login_with_the_token_and_nothing_without(tmp_pa
                             assert not grades.is_error, grades
                             assert grades.structured_content["items"][0]["raw"] == "4+"
                 assert wire.logins == {login: 1 for _, login in accounts}
+            finally:
+                process.terminate()
+
+
+# Why: the real CLI picks the checks; only the port and the Librus origin are replaced.
+SERVE_CLI = """import uvicorn, librus_mcp.server
+_run = uvicorn.run
+uvicorn.run = lambda app, **options: _run(app, **(options | {{"port": 0}}))
+librus_mcp.server.create_server = lambda config: server
+from librus_mcp.cli import main
+main({arguments!r})
+"""
+
+
+@pytest.mark.parametrize(
+    ("options", "host", "cases"),
+    [
+        ([], None, LOOPBACK_CASES),
+        (["--allowed-host", "librus.test:*"], "librus.test", ALLOWED_HOST_CASES),
+    ],
+    ids=["loopback-default", "allowed-host"],
+)
+@pytest.mark.asyncio
+async def test_http_refuses_foreign_hosts_and_origins_and_a_missing_token(
+    options, host, cases, tmp_path
+):
+    port_file = tmp_path / "port"
+    async with Wire().serve() as wire:
+        parameters = server_process(
+            wire.origin,
+            [("first", "login-1")],
+            state_dir=tmp_path / "state",
+            download_dir=tmp_path / "downloads",
+            serve=REPORT_PORT.format(port_file=str(port_file))
+            + SERVE_CLI.format(arguments=["--transport", "http", *options]),
+        )
+        # Why: each refusal logs a warning, and an unread pipe would fill and block the server.
+        async with await anyio.open_process(
+            [sys.executable, "-c", parameters.args[1]],
+            cwd=REPOSITORY,
+            env=parameters.env | {"LIBRUS_MCP_TOKEN": TOKEN},
+            stderr=None,
+        ) as process:
+            try:
+                answered, expected = {}, {}
+                with fail_if_hung():
+                    url = f"http://127.0.0.1:{await bound_port(process, port_file)}/mcp"
+                    async with httpx2.AsyncClient(timeout=HANG_SECONDS, trust_env=False) as probe:
+                        for name, (method, era, body, reached) in REQUESTS.items():
+                            usual = {"Authorization": f"Bearer {TOKEN}"} | ACCEPT | era
+                            if host is not None:
+                                usual["Host"] = host
+                            for status, changes in cases:
+                                changed = {header for header, _ in changes}
+                                headers = [
+                                    item for item in usual.items() if item[0] not in changed
+                                ] + [item for item in changes if item[1] is not None]
+                                case = f"{name} {changes}"
+                                # Why: a GET let through may open a stream that never ends.
+                                async with probe.stream(
+                                    method, url, headers=headers, json=body
+                                ) as response:
+                                    answered[case] = response.status_code
+                                expected[case] = reached if status is REACHED else status
+                assert answered == expected
+                assert wire.calls == []
             finally:
                 process.terminate()
 
