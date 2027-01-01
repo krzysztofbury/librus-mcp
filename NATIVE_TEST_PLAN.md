@@ -881,7 +881,14 @@ results are unchanged apart from titles and explicit destructive hints.
   `NAME:*` only with a port fails the bare-name case. With stand-ins for every
   parser, event loop and WebSocket library `uvicorn` would pick on its own, the
   server still runs on h11 and asyncio without WebSocket support (#230);
-  removing any of the three settings fails that case.
+  removing any of the three settings fails that case. A server started through
+  the CLI, on the loopback default and with `--allowed-host`, answers 421 to a
+  foreign, look-alike or non-numeric-port `Host`, 403 to a foreign, `null` or
+  doubled `Origin` and 401 without the token, each on the handshake, 2026-07-28
+  and `GET` requests, which `mcp` checks separately (#241). With `--allowed-host`
+  it also answers 421 to a subdomain of the allowed name and 403 to a loopback
+  origin or an `http` or `https` origin of that name. With `mcp` 2.3.0 both
+  cases fail.
 - `test_config.py` owns the environment login, whose 8 cases fail without it,
   and the read-only mount error for a shared configuration file.
 - `test_catalog_schema.py` asserts a title and explicit effect hints on every
